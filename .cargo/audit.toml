@@ -8,8 +8,17 @@ ignore = [
     # actix-web 4.x pins h2 ^0.3 via actix-http 3.x. Tracked: migrate to
     # actix-web 5 once it supports h2 0.4+.
     "RUSTSEC-2026-0258",
-    # rsa Marvin Attack (timing sidechannel) — no upstream fix. Only reachable
+    # rsa Marvin Attack (timing sidechannel) - no upstream fix. Only reachable
     # via sqlx-mysql's password auth path; mitigated in production by using
     # TLS to MySQL (see docs/RECOVERY_PLAN.md loop-blockers entry).
     "RUSTSEC-2023-0071",
+    # cookie private-nonce repetition after fork - actix-web 4.x pins cookie
+    # 0.16 and has no fix in that line. The pool never reads or sets cookies
+    # (auth is Bearer tokens, not sessions), so the path is unreachable.
+    # Tracked: actix-web 5.
+    "RUSTSEC-2026-0594",
+    # libsqlite3-sys CVE via SQLite - the sqlx-sqlite crate is listed in
+    # Cargo.lock as an optional sqlx target but no member enables the sqlite
+    # feature (pool and host agent use MySQL only), so nothing links SQLite.
+    "RUSTSEC-2026-0459",
 ]

@@ -31,11 +31,111 @@ use tracing::instrument;
 /// Seconds between server-side heartbeat checks.
 const HEARTBEAT_TICK_SECS: u64 = 30;
 
+/// One durable write for a job frame.
+///
+/// Frames reach the pool on an unbounded channel drained by one task per
+/// connection. Writing them from independent spawned tasks let `seq` updates
+/// land out of order, and `record_output` skips any `seq` it has already
+/// passed, so lines vanished from the stored output. One drainer keeps the
+/// order the host sent.
+enum JobWrite {
+    /// Re-adopt the jobs a reconnecting host still has.
+    Snapshot {
+        host: String,
+        jobs: Vec<serde_json::Value>,
+    },
+    /// The host started a job.
+    Accepted {
+        job_id: String,
+        pid: Option<i64>,
+        owner: Option<String>,
+    },
+    /// The host refused a job before it spawned.
+    Refused {
+        job_id: String,
+        code: String,
+        detail: String,
+    },
+    /// One line of job output.
+    Output {
+        job_id: String,
+        seq: u64,
+        text: String,
+    },
+    /// The job reached a terminal state.
+    Completed {
+        job_id: String,
+        status: String,
+        exit_code: Option<i32>,
+        summary: Option<String>,
+    },
+}
+
+/// Apply job frames in the order the host sent them.
+async fn drain_job_writes(
+    mut writes: tokio::sync::mpsc::UnboundedReceiver<JobWrite>,
+    pool: MySqlPool,
+) {
+    while let Some(write) = writes.recv().await {
+        match write {
+            JobWrite::Snapshot { host, jobs } => {
+                if let Err(error) = tidetable_jobs::record_snapshot(&pool, &host, &jobs).await {
+                    tracing::warn!(error = %error, "failed to re-adopt host jobs");
+                }
+            }
+            JobWrite::Accepted { job_id, pid, owner } => {
+                if let Err(error) =
+                    tidetable_jobs::record_accepted(&pool, &job_id, pid, owner.as_deref()).await
+                {
+                    tracing::warn!(error = %error, "failed to record job start");
+                }
+            }
+            JobWrite::Refused {
+                job_id,
+                code,
+                detail,
+            } => {
+                if let Err(error) =
+                    tidetable_jobs::record_refused(&pool, &job_id, &code, &detail).await
+                {
+                    tracing::warn!(error = %error, "failed to record job refusal");
+                }
+            }
+            JobWrite::Output { job_id, seq, text } => {
+                if let Err(error) = tidetable_jobs::record_output(&pool, &job_id, seq, &text).await
+                {
+                    tracing::warn!(error = %error, "failed to record job output");
+                }
+            }
+            JobWrite::Completed {
+                job_id,
+                status,
+                exit_code,
+                summary,
+            } => {
+                if let Err(error) = tidetable_jobs::record_completed(
+                    &pool,
+                    &job_id,
+                    &status,
+                    exit_code,
+                    summary.as_deref(),
+                )
+                .await
+                {
+                    tracing::warn!(error = %error, "failed to record job completion");
+                }
+            }
+        }
+    }
+}
+
 /// One host WebSocket connection.
 pub struct HostWs {
     host_public_id: String,
     pool: MySqlPool,
     last_client_heartbeat: Instant,
+    /// Ordered job-frame writer for this connection.
+    writes: tokio::sync::mpsc::UnboundedSender<JobWrite>,
 }
 
 impl actix::Actor for HostWs {
@@ -93,7 +193,6 @@ impl HostWs {
         frame: &serde_json::Value,
         ctx: &mut ws::WebsocketContext<Self>,
     ) -> bool {
-        let pool = self.pool.clone();
         let host = self.host_public_id.clone();
         let job_id = frame["jobId"].as_str().unwrap_or_default().to_string();
         match frame_type {
@@ -117,22 +216,12 @@ impl HostWs {
             }
             "jobs_snapshot" => {
                 let jobs = frame["jobs"].as_array().cloned().unwrap_or_default();
-                actix::spawn(async move {
-                    if let Err(error) = tidetable_jobs::record_snapshot(&pool, &host, &jobs).await {
-                        tracing::warn!(error = %error, "failed to re-adopt host jobs");
-                    }
-                });
+                let _ = self.writes.send(JobWrite::Snapshot { host, jobs });
             }
             "job_accepted" => {
                 let pid = frame["pid"].as_i64();
                 let owner = frame["owner"].as_str().map(str::to_string);
-                actix::spawn(async move {
-                    if let Err(error) =
-                        tidetable_jobs::record_accepted(&pool, &job_id, pid, owner.as_deref()).await
-                    {
-                        tracing::warn!(error = %error, "failed to record job start");
-                    }
-                });
+                let _ = self.writes.send(JobWrite::Accepted { job_id, pid, owner });
             }
             "job_refused" => {
                 let code = frame["code"]
@@ -140,24 +229,16 @@ impl HostWs {
                     .unwrap_or("invalid_request")
                     .to_string();
                 let detail = frame["detail"].as_str().unwrap_or_default().to_string();
-                actix::spawn(async move {
-                    if let Err(error) =
-                        tidetable_jobs::record_refused(&pool, &job_id, &code, &detail).await
-                    {
-                        tracing::warn!(error = %error, "failed to record job refusal");
-                    }
+                let _ = self.writes.send(JobWrite::Refused {
+                    job_id,
+                    code,
+                    detail,
                 });
             }
             "job_output" => {
                 let seq = frame["seq"].as_u64().unwrap_or(0);
                 let text = frame["text"].as_str().unwrap_or_default().to_string();
-                actix::spawn(async move {
-                    if let Err(error) =
-                        tidetable_jobs::record_output(&pool, &job_id, seq, &text).await
-                    {
-                        tracing::warn!(error = %error, "failed to record job output");
-                    }
-                });
+                let _ = self.writes.send(JobWrite::Output { job_id, seq, text });
             }
             "job_completed" => {
                 let status = frame["status"].as_str().unwrap_or("failed").to_string();
@@ -165,18 +246,11 @@ impl HostWs {
                     .as_i64()
                     .and_then(|c| i32::try_from(c).ok());
                 let summary = frame["summary"].as_str().map(str::to_string);
-                actix::spawn(async move {
-                    if let Err(error) = tidetable_jobs::record_completed(
-                        &pool,
-                        &job_id,
-                        &status,
-                        exit_code,
-                        summary.as_deref(),
-                    )
-                    .await
-                    {
-                        tracing::warn!(error = %error, "failed to record job completion");
-                    }
+                let _ = self.writes.send(JobWrite::Completed {
+                    job_id,
+                    status,
+                    exit_code,
+                    summary,
                 });
             }
             _ => return false,
@@ -360,11 +434,15 @@ pub async fn ws_host(
             actix_web::error::ErrorServiceUnavailable("host presence unavailable")
         })?;
 
+    let (writes, writer) = tokio::sync::mpsc::unbounded_channel();
+    actix::spawn(drain_job_writes(writer, pool.get_ref().clone()));
+
     ws::start(
         HostWs {
             host_public_id: host.public_id,
             pool: pool.get_ref().clone(),
             last_client_heartbeat: Instant::now(),
+            writes,
         },
         &req,
         stream,
