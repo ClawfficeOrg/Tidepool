@@ -292,6 +292,10 @@ jobs:
       DATABASE_URL: mysql://root:root@127.0.0.1:3306/tidepool
       REDIS_URL: redis://127.0.0.1:6379
       JWT_SECRET: ci-conformance-secret-ci-conformance-0000
+      # provision.py registers a GitHub connection with this credential_ref;
+      # the pool reads the variable by exact name and only checks that the
+      # GitHub keys are present, so CI can use placeholder values.
+      TIDEPOOL_CONFORMANCE_GITHUB_TOKEN: '{"app_id":"1","private_key":"conformance-only","webhook_secret":"conformance-only"}'
       HOST: 127.0.0.1
       PORT: 8090
       RUST_LOG: info
