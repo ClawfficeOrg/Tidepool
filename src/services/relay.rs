@@ -102,8 +102,9 @@ pub struct RelayEvent {
 pub struct RelayPage {
     /// Events in sequence order.
     pub events: Vec<RelayEvent>,
-    /// Cursor for the next read; absent when this is the newest page.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    /// Cursor for the next read; `null` when this is the newest page. The
+    /// contract keeps the field present so a strict client can tell "no more
+    /// pages" from a missing property.
     pub next: Option<u64>,
 }
 

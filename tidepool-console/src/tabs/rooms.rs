@@ -1191,6 +1191,7 @@ pub(crate) mod testing {
             origin_pool: None,
             created_at: "2026-10-29T00:00:00Z".to_owned(),
             updated_at: "2026-10-29T00:00:00Z".to_owned(),
+            last_activity_at: None,
         }
     }
 

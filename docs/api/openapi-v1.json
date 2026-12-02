@@ -6430,6 +6430,7 @@
         ],
         "x-auth": "member_or_api_key",
         "x-contract-version": "1.0.0",
+        "x-required-scope": "projects:read",
         "x-surface": "hub"
       }
     },

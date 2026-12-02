@@ -88,8 +88,32 @@ jobs:
   openapi:
     name: OpenAPI drift check
     runs-on: ubuntu-latest
+    # Startup gates on migrations (task 1.6.x), so the pool needs a live
+    # database before it will serve /openapi.json.
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: tidepool
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
     env:
-      DATABASE_URL: mysql://ci:ci@127.0.0.1:3306/ci
+      DATABASE_URL: mysql://root:root@127.0.0.1:3306/tidepool
       REDIS_URL: redis://127.0.0.1:6379
       JWT_SECRET: ci-only-secret-ci-only-secret-0000
       HOST: 127.0.0.1
@@ -123,7 +147,7 @@ jobs:
         # must agree. A route added without documenting it fails here.
         run: cargo test --lib openapi
 
-      - name: Boot server (degraded) and validate the served contract
+      - name: Boot server and validate the served contract
         run: |
           ./target/debug/tidepool &
           PID=$!
@@ -189,8 +213,8 @@ jobs:
           assert not missing_scope, f"drift: hub operations without a scope: {missing_scope}"
           assert not missing_body, f"drift: hub request bodies without content: {missing_body}"
           assert not missing_success, f"drift: hub success bodies undocumented: {missing_success}"
-          assert total_ops == 83, f"drift: expected 83 operations, found {total_ops}"
-          assert hub_ops == 60, f"drift: expected 60 hub operations, found {hub_ops}"
+          assert total_ops == 93, f"drift: expected 93 operations, found {total_ops}"
+          assert hub_ops == 70, f"drift: expected 70 hub operations, found {hub_ops}"
 
           whoami = paths["/v1/api-keys/whoami"]["get"]
           assert whoami.get("x-required-scope") == "projects:read", whoami
@@ -292,6 +316,10 @@ jobs:
       DATABASE_URL: mysql://root:root@127.0.0.1:3306/tidepool
       REDIS_URL: redis://127.0.0.1:6379
       JWT_SECRET: ci-conformance-secret-ci-conformance-0000
+      # provision.py registers a GitHub connection with this credential_ref;
+      # the pool reads the variable by exact name and only checks that the
+      # GitHub keys are present, so CI can use placeholder values.
+      TIDEPOOL_CONFORMANCE_GITHUB_TOKEN: '{"app_id":"1","private_key":"conformance-only","webhook_secret":"conformance-only"}'
       HOST: 127.0.0.1
       PORT: 8090
       RUST_LOG: info

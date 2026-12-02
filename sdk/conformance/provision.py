@@ -391,7 +391,7 @@ def provision(args: argparse.Namespace) -> Dict[str, Any]:
             "provider": "github",
             "slug": connection_slug,
             "display_name": f"Conformance GitHub {run_id}",
-            "credential_ref": "env:TIDEPOOL_CONFORMANCE_GITHUB_TOKEN",
+            "credential_ref": "TIDEPOOL_CONFORMANCE_GITHUB_TOKEN",
             "resources": [
                 {
                     "resource_kind": "repository",

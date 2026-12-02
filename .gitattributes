@@ -18,8 +18,12 @@
 *.svelte    text eol=lf
 *.ts        text eol=lf
 *.css       text eol=lf
+*.txt       text eol=lf
 
 # Binary assets must never be converted.
+# ANSI art carries escape bytes and is hashed byte for byte by the console
+# banner test, so it must not be subject to CRLF conversion either.
+*.ans       binary
 *.png       binary
 *.jpg       binary
 *.jpeg      binary
