@@ -213,8 +213,8 @@ jobs:
           assert not missing_scope, f"drift: hub operations without a scope: {missing_scope}"
           assert not missing_body, f"drift: hub request bodies without content: {missing_body}"
           assert not missing_success, f"drift: hub success bodies undocumented: {missing_success}"
-          assert total_ops == 83, f"drift: expected 83 operations, found {total_ops}"
-          assert hub_ops == 60, f"drift: expected 60 hub operations, found {hub_ops}"
+          assert total_ops == 93, f"drift: expected 93 operations, found {total_ops}"
+          assert hub_ops == 70, f"drift: expected 70 hub operations, found {hub_ops}"
 
           whoami = paths["/v1/api-keys/whoami"]["get"]
           assert whoami.get("x-required-scope") == "projects:read", whoami

@@ -599,7 +599,7 @@ export const ROUTES = Object.freeze({
     errors: [401,403,404],
     rateLimited: true,
     auth: "member_or_api_key",
-    scope: null,
+    scope: "projects:read",
     role: null,
     surface: "hub",
     deprecated: false,
