@@ -191,10 +191,7 @@ impl RouteInfo {
         let Some(role) = access.role else {
             return false;
         };
-        if self.method != Method::Get && role == "viewer" {
-            return false;
-        }
-        true
+        self.method == Method::Get || role != "viewer"
     }
 }
 
