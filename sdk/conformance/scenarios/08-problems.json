@@ -10,7 +10,7 @@
           "command": "call",
           "params": {
             "operation": "post_v1_hosts",
-            "body": {},
+            "body": { "hostname": "" },
             "requestId": "conformance-problem-validation"
           },
           "auth": { "token": "{{token}}" },
