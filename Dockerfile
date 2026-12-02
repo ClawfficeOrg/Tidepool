@@ -1,5 +1,6 @@
 # Build stage
-FROM rust:1.88-slim AS builder
+# Keep in step with CI's stable toolchain: actix-web 4.20 needs rustc 1.89.
+FROM rust:1.100-slim AS builder
 
 WORKDIR /app
 
