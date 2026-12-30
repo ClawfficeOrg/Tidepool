@@ -89,7 +89,7 @@ The machine-readable document is served at `/openapi.json` and at the pinned maj
 | Method | Path | Auth | Scope | Request | Success | Response |
 |---|---|---|---|---|---|---|
 | POST | `/v1/projects/{id}/jobs` | member_or_api_key | runs:dispatch | DispatchJobRequest | 201 | JobView |
-| GET | `/v1/jobs/{id}` | member_or_api_key | — | — | 200 | JobView |
+| GET | `/v1/jobs/{id}` | member_or_api_key | projects:read | — | 200 | JobView |
 
 ### pool
 

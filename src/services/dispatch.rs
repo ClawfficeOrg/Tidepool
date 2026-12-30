@@ -798,7 +798,9 @@ async fn prepare_steps(
 
 /// True when every contributing predicate of the trigger allows `event`.
 pub fn trigger_matches(document: &TriggerDocument, event: &InboundEvent) -> bool {
-    if document.event.provider != event.provider || document.event.event_type != event.event_type {
+    if document.event.provider != Some(event.provider)
+        || document.event.event_type != event.event_type
+    {
         return false;
     }
     let filters = &document.filters;
@@ -945,7 +947,7 @@ mod tests {
         TriggerDocument {
             name: "auto-fix-issues".into(),
             event: TriggerEvent {
-                provider: ProviderKind::Github,
+                provider: Some(ProviderKind::Github),
                 event_type: "issue.comment_created".into(),
             },
             filters,
@@ -990,6 +992,13 @@ mod tests {
             text: "please fix the failing test".into(),
             delivery_key: "delivery-1".into(),
         }
+    }
+
+    #[test]
+    fn manual_triggers_never_match_inbound_events() {
+        let mut trigger = document(filters());
+        trigger.event.provider = None;
+        assert!(!trigger_matches(&trigger, &event()));
     }
 
     #[test]

@@ -74,5 +74,7 @@ async fn ws_rejects_non_get() {
 
     let req = test::TestRequest::post().uri("/ws").to_request();
     let resp = test::call_service(&app, req).await;
-    assert_eq!(resp.status(), 404);
+    // The route exists for GET only, so a POST is method-not-allowed. actix-web
+    // 4.20 answers 405 here; earlier 4.x answered 404.
+    assert_eq!(resp.status(), 405);
 }

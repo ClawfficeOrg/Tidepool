@@ -144,10 +144,14 @@ pub fn execution_id_for(run_public_id: &str, step_id: &str) -> String {
     hasher.update(step_id.as_bytes());
     let digest = hex::encode(hasher.finalize());
     let version = "4";
+    // RFC 4122 variant nibble: the high bit is set. It must stay a hex digit;
+    // treating the nibble value as a `char` produced control characters (for
+    // example U+000C) in the id.
     let variant = match digest.as_bytes()[16] {
-        byte @ b'0'..=b'7' => (byte - b'0' + 8) as char,
-        byte @ b'8'..=b'9' => (byte - b'0') as char,
-        byte @ b'a'..=b'f' => (byte - b'a' + 8) as char,
+        byte @ b'0'..=b'9' => char::from_digit(u32::from(byte - b'0') | 0x8, 16).unwrap_or('8'),
+        byte @ b'a'..=b'f' => {
+            char::from_digit((u32::from(byte - b'a') + 0xa) | 0x8, 16).unwrap_or('8')
+        }
         _ => '8',
     };
     format!(
@@ -1107,12 +1111,14 @@ pub async fn recover_for_host(
     pool: &MySqlPool,
     host_public_id: &str,
 ) -> Result<RecoveryReport, RunError> {
+    // MySQL rejects SELECT DISTINCT ordered by an unselected column.
+    // Group by run so multiple steps cannot cause duplicate recovery.
     let public_ids: Vec<String> = sqlx::query_scalar(
-        "SELECT DISTINCT r.public_id FROM runs r \
+        "SELECT r.public_id FROM runs r \
          JOIN run_steps s ON s.run_id = r.id \
          WHERE r.status IN ('pending', 'running') AND s.status = 'running' \
            AND s.host_public_id = ? \
-         ORDER BY r.id ASC",
+         GROUP BY r.id, r.public_id ORDER BY r.id ASC",
     )
     .bind(host_public_id)
     .fetch_all(pool)
@@ -1408,6 +1414,17 @@ mod tests {
         assert_ne!(first, other_step);
         assert_ne!(first, other_run);
         assert_eq!(first.len(), 36);
+        // Every character is printable and the variant nibble is 8-f. A
+        // control character here used to leak into activity cursors, which
+        // reject control characters.
+        assert!(
+            first.chars().all(|c| c.is_ascii_hexdigit() || c == '-'),
+            "execution id must be plain UUID text: {first:?}"
+        );
+        assert!(
+            matches!(first.as_bytes()[19], b'8'..=b'9' | b'a'..=b'f'),
+            "variant nibble must be 8-f: {first:?}"
+        );
     }
 
     #[test]

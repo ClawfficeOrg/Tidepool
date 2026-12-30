@@ -3118,3 +3118,7 @@ host-grant routes), so `sdk/rust` and `sdk/python` generated code is stale and
 `sdk/rust/scripts/generate.mjs` and `sdk/python/scripts/generate.py`, which are
 outside the files this task owns; the default workspace `cargo test` (pool, CLI,
 console, host agent) passes.
+
+## Manual dispatch and host recovery
+
+A manual trigger uses `event: {"type":"manual"}` with no provider or connection. Set `filters.resource` to `{"kind":"manual","id":"<trigger name>"}` and require `from_users`. Only authenticated manual runs can start it. This lets a chat bridge reuse dispatch authorization and the existing delivery key without a placeholder provider.

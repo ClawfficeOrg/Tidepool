@@ -265,6 +265,7 @@ async fn a_typed_tkrun_job_runs_end_to_end_against_a_local_hub() {
     // Hub: a fixture plan, a registry that lists the slug, minted tokens.
     let plan = work.path("plan.json");
     std::fs::copy(fixtures.join("plan.json"), &plan).expect("copy plan");
+    let plan_before = std::fs::read(&plan).expect("read plan");
     let registry = work.path("registry.json");
     let registry_json = json!({"projects": [{
         "slug": SLUG,
@@ -497,9 +498,18 @@ async fn a_typed_tkrun_job_runs_end_to_end_against_a_local_hub() {
     assert_eq!(finished["status"], "succeeded", "{finished}");
     assert_eq!(finished["exitCode"], 0, "{finished}");
     let output = finished["output"].as_str().unwrap_or_default();
+    // The hub keeps only the tail of the job output, and `tkrun` grew its
+    // dry-run preamble, so the opening "DRY RUN" line can scroll off the
+    // summary. The routing banner is part of the same dry-run report and sits
+    // near the end, so it survives the tail.
     assert!(
-        output.contains("DRY RUN"),
-        "output missing tkrun banner: {output}"
+        output.contains("Routing for ready tasks"),
+        "output missing tkrun dry-run report: {output}"
+    );
+    assert_eq!(
+        std::fs::read(&plan).expect("read plan"),
+        plan_before,
+        "a dry run must not edit the plan"
     );
     assert!(
         !output.contains(&host_token),
