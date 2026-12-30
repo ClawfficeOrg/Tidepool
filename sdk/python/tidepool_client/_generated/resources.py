@@ -531,7 +531,7 @@ class SyncHosts:
         )
 
     def interrupt_execution(self, id: str, execution_id: str, body: Any = None, options: "CallOptions" = None) -> InterruptExecutionResponse:
-        """Send interrupt_execution to the host running an execution"""
+        """Interrupt an execution. API keys need runs:dispatch and projects:read and must have dispatched the manual run."""
         return self._client.call(
             'post_v1_hosts_id_executions_execution_id_interrupt',
             path_params={'id': id, 'execution_id': execution_id},
@@ -1455,7 +1455,7 @@ class AsyncHosts:
         )
 
     async def interrupt_execution(self, id: str, execution_id: str, body: Any = None, options: "CallOptions" = None) -> InterruptExecutionResponse:
-        """Send interrupt_execution to the host running an execution"""
+        """Interrupt an execution. API keys need runs:dispatch and projects:read and must have dispatched the manual run."""
         return await self._client.call(
             'post_v1_hosts_id_executions_execution_id_interrupt',
             path_params={'id': id, 'execution_id': execution_id},

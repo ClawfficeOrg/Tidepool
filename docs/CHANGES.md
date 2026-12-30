@@ -2,6 +2,12 @@
 
 # CHANGES.md
 
+## [Unreleased] - Cancel a manual run with its dispatch key
+
+- A key with both `runs:dispatch` and `projects:read` can interrupt an
+  execution belonging to a manual run it dispatched. A replay does not
+  transfer ownership. Operators can still stop runs after key rotation.
+
 ## [Unreleased] - Live activity feed
 
 - Runs now refreshes activity every 1.5 seconds while visible. Pause and

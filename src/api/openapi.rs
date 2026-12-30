@@ -709,7 +709,9 @@ const ROUTES: &[RouteSpec] = &[
         method: HttpMethod::Post,
         path: "/v1/hosts/{id}/executions/{execution_id}/interrupt",
         tag: "hosts",
-        summary: "Send interrupt_execution to the host running an execution",
+        summary: "Interrupt an execution. API keys need runs:dispatch and projects:read and must have dispatched the manual run.",
+        access: Access::MemberOrApiKey,
+        required_scope: Some("runs:dispatch"),
         response: Some("InterruptExecutionResponse"),
         // 202 when interrupt_execution was sent; 200 when the execution was
         // already terminal and nothing was sent.
@@ -3132,7 +3134,7 @@ mod tests {
             .iter()
             .filter(|route| route.required_scope.is_some())
             .count();
-        assert_eq!(scoped, 17, "17 hub operations require an API-key scope");
+        assert_eq!(scoped, 18, "18 hub operations require an API-key scope");
     }
 
     /// Every hub operation documents its request body and every JSON success

@@ -239,3 +239,9 @@ Exercise host reconnect through `recover_for_host` against MySQL. Testing `recov
 - A filter change or a pause can race an in-flight feed read. Reject old
   responses before publishing, including when a request completes after
   the page has been disposed.
+
+## Testing cancellation through a bridge
+
+A member login can mask a missing API-key authorization path. Test with the
+dispatch key and a second active run. Confirm the host stopped only the
+requested execution before reporting cancellation to the caller.
