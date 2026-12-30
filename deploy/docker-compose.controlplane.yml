@@ -4,7 +4,7 @@
 # operators still sign in to the pool with its own JWT.
 #
 # Run alongside the pool stack:
-#   docker compose -f deploy/docker-compose.vps.yml -f deploy/docker-compose.controlplane.yml up -d --build controlplane
+#   docker compose -f docker-compose.yml -f deploy/docker-compose.vps.yml -f deploy/docker-compose.controlplane.yml up -d --build controlplane
 #
 # Set in the VPS .env (not committed):
 #   CONTROL_PLANE_HOSTNAME  the hostname the UI is served on, e.g. tidepool-control.example.com
@@ -28,7 +28,7 @@ services:
       - proxy
     labels:
       traefik.enable: "true"
-      traefik.docker.network: "${TIDEPOOL_PROXY_NETWORK:-proxy-public}"
+      traefik.docker.network: "${TIDEPOOL_PROXY_NETWORK:-proxy}"
       traefik.http.routers.tidepool-control.rule: "Host(`${CONTROL_PLANE_HOSTNAME:?set CONTROL_PLANE_HOSTNAME}`)"
       traefik.http.routers.tidepool-control.entrypoints: "${TRAEFIK_ENTRYPOINT:-websecure}"
       traefik.http.routers.tidepool-control.tls: "true"
@@ -40,4 +40,4 @@ services:
 networks:
   proxy:
     external: true
-    name: ${TIDEPOOL_PROXY_NETWORK:-proxy-public}
+    name: ${TIDEPOOL_PROXY_NETWORK:-proxy}
