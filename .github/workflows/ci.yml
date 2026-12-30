@@ -80,6 +80,14 @@ jobs:
       - name: Install cargo-audit
         run: cargo install --locked cargo-audit || true
 
+      - name: Check inactive features behind audit exceptions
+        run: |
+          cargo tree --locked --workspace --all-features --prefix none --format '{p} {f}' > "$RUNNER_TEMP/tidepool-tree"
+          if grep -E '^libsqlite3-sys |^cookie .*private' "$RUNNER_TEMP/tidepool-tree"; then
+            echo "Review the SQLite and cookie exceptions in .cargo/audit.toml"
+            exit 1
+          fi
+
       - name: Run cargo-audit (gating)
         # Gating since task 0.4.11: advisories are either fixed or ignored
         # with rationale in .cargo/audit.toml, so a non-zero exit blocks CI.

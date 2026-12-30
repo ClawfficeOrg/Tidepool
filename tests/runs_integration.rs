@@ -22,10 +22,11 @@ use tidepool::{
         run::{ManualDispatchRequest, RunStatus, StepStatus},
     },
     services::{
+        api_keys::AuditActor,
         dispatch::{self, InboundEvent},
         host_presence,
         pool_identity::{self, NewOrganization},
-        runs,
+        runs, triggers,
     },
 };
 
@@ -297,11 +298,34 @@ async fn a_manual_dispatch_parses_inputs_and_keeps_its_dedup_promise() {
     let _guard = DB_LOCK.lock().await;
     let pool = pool().await;
     reset(&pool).await;
-    let (organization_id, _) = seed_organization(&pool).await;
+    let (organization_id, owner) = seed_organization(&pool).await;
     let project = seed_project(&pool, organization_id).await;
     seed_revision(&pool, &project).await;
-    seed_trigger(&pool, &project).await;
     let host = seed_host(&pool, organization_id).await;
+    sqlx::query(
+        "INSERT INTO host_capabilities (host_id, provider, model, execution_mode)
+                 SELECT id, 'anthropic', 'claude', 'default' FROM hosts WHERE public_id = ?",
+    )
+    .bind(&host)
+    .execute(&pool)
+    .await
+    .expect("seed capability");
+    let document = serde_json::from_value(json!({
+        "name": "auto-fix-issues",
+        "event": {"type": "manual"},
+        "filters": {"resource": {"kind": "manual", "id": "auto-fix-issues"}, "from_users": ["alice"]},
+        "run": {"host": "studio-mac", "agent": {"provider": "anthropic", "model": "claude", "execution_mode": "default"}}
+    })).expect("manual trigger document");
+    let installed = triggers::install_trigger(
+        &pool,
+        organization_id,
+        &project,
+        &document,
+        AuditActor::member(&owner, "owner"),
+    )
+    .await
+    .expect("install without any provider connection");
+    assert!(installed.active);
     host_presence::registry().connect(&host, Utc::now());
 
     let request = manual(&project, "manual-1");
@@ -390,9 +414,11 @@ async fn a_resubmitted_intent_after_a_restart_reuses_the_same_execution_id() {
     runs::recover_run(&pool, &outcome.run.id)
         .await
         .expect("first recovery");
-    runs::recover_run(&pool, &outcome.run.id)
+    let report = runs::recover_for_host(&pool, &host)
         .await
-        .expect("second recovery");
+        .expect("recover on host reconnect");
+    assert_eq!(report.scanned, 1);
+    assert_eq!(report.deferred, 1, "no live socket in the fixture");
     let executions: i64 =
         sqlx::query_scalar("SELECT COUNT(*) FROM host_executions WHERE public_id = ?")
             .bind(&execution_id)

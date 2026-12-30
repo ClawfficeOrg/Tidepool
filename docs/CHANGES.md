@@ -2,6 +2,18 @@
 
 # CHANGES.md
 
+## [Unreleased] - Live activity feed
+
+- Runs now refreshes activity every 1.5 seconds while visible. Pause and
+  resume the feed without losing filters or closing the selected run.
+  Temporary network failures leave the last successful snapshot visible.
+
+## [Unreleased] - Manual triggers and host recovery
+
+- A workflow can now accept authenticated manual dispatch without a provider connection. The actor allowlist and host checks still apply.
+- New step IDs use printable hex digits. MySQL can now recover unfinished runs on host reconnect without duplicating steps.
+
+
 ## [Unreleased] - 2026-11-04 - Creating a chat room, and knowing when it last spoke (task 2.4.7)
 
 ### Added

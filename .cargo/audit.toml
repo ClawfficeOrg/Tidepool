@@ -13,8 +13,8 @@ ignore = [
     # TLS to MySQL (see docs/RECOVERY_PLAN.md loop-blockers entry).
     "RUSTSEC-2023-0071",
     # cookie private-nonce repetition after fork - actix-web 4.x pins cookie
-    # 0.16 and has no fix in that line. The pool never reads or sets cookies
-    # (auth is Bearer tokens, not sessions), so the path is unreachable.
+    # 0.16 and has no fix in that line. The private feature is disabled.
+    # The audit job checks both feature assumptions below before cargo audit.
     # Tracked: actix-web 5.
     "RUSTSEC-2026-0594",
     # libsqlite3-sys CVE via SQLite - the sqlx-sqlite crate is listed in

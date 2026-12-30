@@ -1111,12 +1111,14 @@ pub async fn recover_for_host(
     pool: &MySqlPool,
     host_public_id: &str,
 ) -> Result<RecoveryReport, RunError> {
+    // MySQL rejects SELECT DISTINCT ordered by an unselected column.
+    // Group by run so multiple steps cannot cause duplicate recovery.
     let public_ids: Vec<String> = sqlx::query_scalar(
-        "SELECT DISTINCT r.public_id FROM runs r \
+        "SELECT r.public_id FROM runs r \
          JOIN run_steps s ON s.run_id = r.id \
          WHERE r.status IN ('pending', 'running') AND s.status = 'running' \
            AND s.host_public_id = ? \
-         ORDER BY r.id ASC",
+         GROUP BY r.id, r.public_id ORDER BY r.id ASC",
     )
     .bind(host_public_id)
     .fetch_all(pool)
