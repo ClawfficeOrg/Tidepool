@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from .models import ActivityRunDetail
     from .models import ApiKeyView
     from .models import ApiKeysResponse
+    from .models import BindingRequest
     from .models import CapabilityReportRequest
     from .models import ChallengeResponse
     from .models import ChangePasswordRequest
@@ -28,7 +29,11 @@ if TYPE_CHECKING:
     from .models import CreateExecutionResponse
     from .models import CreateHostRequest
     from .models import CreateProjectRequest
+    from .models import CreateRoomBody
+    from .models import DispatchJobRequest
     from .models import EnrollHostRequest
+    from .models import GrantRequest
+    from .models import GrantView
     from .models import HistoryResponse
     from .models import HostCapabilityReport
     from .models import HostView
@@ -38,6 +43,7 @@ if TYPE_CHECKING:
     from .models import InvitationsResponse
     from .models import InviteRequest
     from .models import InviteResponse
+    from .models import JobView
     from .models import ManualDispatchRequest
     from .models import ManualDispatchResponse
     from .models import MembersResponse
@@ -61,10 +67,13 @@ if TYPE_CHECKING:
     from .models import RevisionView
     from .models import RevisionsResponse
     from .models import RoomMemberViewList
+    from .models import RoomView
     from .models import RoomViewList
     from .models import SendMessageBody
     from .models import SetupRequest
     from .models import SetupStatusResponse
+    from .models import StopJobRequest
+    from .models import TidetableBinding
     from .models import TriggerDocument
     from .models import TriggerInstallRequest
     from .models import TriggerInstallResponse
@@ -86,6 +95,7 @@ class SyncResources:
         self.connections = SyncConnections(client)
         self.game = SyncGame(client)
         self.hosts = SyncHosts(client)
+        self.jobs = SyncJobs(client)
         self.pool = SyncPool(client)
         self.projects = SyncProjects(client)
         self.relay = SyncRelay(client)
@@ -158,6 +168,14 @@ class SyncChatrooms:
 
     def __init__(self, client: "SyncClient") -> None:
         self._client = client
+
+    def create(self, body: Union["CreateRoomBody", Mapping[str, Any]] = None, options: "CallOptions" = None) -> RoomView:
+        """Create a room and join it as its owner"""
+        return self._client.call(
+            'post_v1_chatrooms',
+            body=body,
+            options=options,
+        )
 
     def list(self, options: "CallOptions" = None) -> RoomViewList:
         """List rooms visible to the operator"""
@@ -579,6 +597,29 @@ class SyncHosts:
             options=options,
         )
 
+class SyncJobs:
+    """Contract operations for the jobs namespace."""
+
+    def __init__(self, client: "SyncClient") -> None:
+        self._client = client
+
+    def get(self, id: str, options: "CallOptions" = None) -> JobView:
+        """Read one TideTable job: status, owner, summary and output"""
+        return self._client.call(
+            'get_v1_jobs_id',
+            path_params={'id': id},
+            options=options,
+        )
+
+    def stop(self, id: str, body: Union["StopJobRequest", Mapping[str, Any]] = None, options: "CallOptions" = None) -> JobView:
+        """Stop a running TideTable job: finish the current step, or kill it"""
+        return self._client.call(
+            'post_v1_jobs_id_stop',
+            path_params={'id': id},
+            body=body,
+            options=options,
+        )
+
 class SyncPool:
     """Contract operations for the pool namespace."""
 
@@ -677,6 +718,15 @@ class SyncProjects:
     def __init__(self, client: "SyncClient") -> None:
         self._client = client
 
+    def bind_tidetable(self, id: str, body: Union["BindingRequest", Mapping[str, Any]] = None, options: "CallOptions" = None) -> TidetableBinding:
+        """Set the TideTable binding of a project"""
+        return self._client.call(
+            'put_v1_projects_id_tidetable',
+            path_params={'id': id},
+            body=body,
+            options=options,
+        )
+
     def configuration(self, id: str, options: "CallOptions" = None) -> RevisionView:
         """Fetch a project's active configuration revision"""
         return self._client.call(
@@ -693,11 +743,29 @@ class SyncProjects:
             options=options,
         )
 
+    def dispatch_job(self, id: str, body: Union["DispatchJobRequest", Mapping[str, Any]] = None, options: "CallOptions" = None) -> JobView:
+        """Dispatch a TideTable tkrun job to a connected host"""
+        return self._client.call(
+            'post_v1_projects_id_jobs',
+            path_params={'id': id},
+            body=body,
+            options=options,
+        )
+
     def get(self, id: str, options: "CallOptions" = None) -> ProjectView:
         """Fetch a project by id"""
         return self._client.call(
             'get_v1_projects_id',
             path_params={'id': id},
+            options=options,
+        )
+
+    def grant(self, id: str, host: str, capability: str, body: Union["GrantRequest", Mapping[str, Any]] = None, options: "CallOptions" = None) -> GrantView:
+        """Grant a host a capability for a project, pinned to a config hash"""
+        return self._client.call(
+            'put_v1_projects_id_hosts_host_grants_capability',
+            path_params={'id': id, 'host': host, 'capability': capability},
+            body=body,
             options=options,
         )
 
@@ -746,6 +814,22 @@ class SyncProjects:
         """List a project's configuration revisions"""
         return self._client.call(
             'get_v1_projects_id_revisions',
+            path_params={'id': id},
+            options=options,
+        )
+
+    def revoke_grant(self, id: str, host: str, capability: str, options: "CallOptions" = None) -> None:
+        """Revoke a host capability grant for a project"""
+        return self._client.call(
+            'delete_v1_projects_id_hosts_host_grants_capability',
+            path_params={'id': id, 'host': host, 'capability': capability},
+            options=options,
+        )
+
+    def tidetable(self, id: str, options: "CallOptions" = None) -> TidetableBinding:
+        """Read the TideTable binding of a project"""
+        return self._client.call(
+            'get_v1_projects_id_tidetable',
             path_params={'id': id},
             options=options,
         )
@@ -935,6 +1019,7 @@ class AsyncResources:
         self.connections = AsyncConnections(client)
         self.game = AsyncGame(client)
         self.hosts = AsyncHosts(client)
+        self.jobs = AsyncJobs(client)
         self.pool = AsyncPool(client)
         self.projects = AsyncProjects(client)
         self.relay = AsyncRelay(client)
@@ -1007,6 +1092,14 @@ class AsyncChatrooms:
 
     def __init__(self, client: "AsyncClient") -> None:
         self._client = client
+
+    async def create(self, body: Union["CreateRoomBody", Mapping[str, Any]] = None, options: "CallOptions" = None) -> RoomView:
+        """Create a room and join it as its owner"""
+        return await self._client.call(
+            'post_v1_chatrooms',
+            body=body,
+            options=options,
+        )
 
     async def list(self, options: "CallOptions" = None) -> RoomViewList:
         """List rooms visible to the operator"""
@@ -1428,6 +1521,29 @@ class AsyncHosts:
             options=options,
         )
 
+class AsyncJobs:
+    """Contract operations for the jobs namespace."""
+
+    def __init__(self, client: "AsyncClient") -> None:
+        self._client = client
+
+    async def get(self, id: str, options: "CallOptions" = None) -> JobView:
+        """Read one TideTable job: status, owner, summary and output"""
+        return await self._client.call(
+            'get_v1_jobs_id',
+            path_params={'id': id},
+            options=options,
+        )
+
+    async def stop(self, id: str, body: Union["StopJobRequest", Mapping[str, Any]] = None, options: "CallOptions" = None) -> JobView:
+        """Stop a running TideTable job: finish the current step, or kill it"""
+        return await self._client.call(
+            'post_v1_jobs_id_stop',
+            path_params={'id': id},
+            body=body,
+            options=options,
+        )
+
 class AsyncPool:
     """Contract operations for the pool namespace."""
 
@@ -1526,6 +1642,15 @@ class AsyncProjects:
     def __init__(self, client: "AsyncClient") -> None:
         self._client = client
 
+    async def bind_tidetable(self, id: str, body: Union["BindingRequest", Mapping[str, Any]] = None, options: "CallOptions" = None) -> TidetableBinding:
+        """Set the TideTable binding of a project"""
+        return await self._client.call(
+            'put_v1_projects_id_tidetable',
+            path_params={'id': id},
+            body=body,
+            options=options,
+        )
+
     async def configuration(self, id: str, options: "CallOptions" = None) -> RevisionView:
         """Fetch a project's active configuration revision"""
         return await self._client.call(
@@ -1542,11 +1667,29 @@ class AsyncProjects:
             options=options,
         )
 
+    async def dispatch_job(self, id: str, body: Union["DispatchJobRequest", Mapping[str, Any]] = None, options: "CallOptions" = None) -> JobView:
+        """Dispatch a TideTable tkrun job to a connected host"""
+        return await self._client.call(
+            'post_v1_projects_id_jobs',
+            path_params={'id': id},
+            body=body,
+            options=options,
+        )
+
     async def get(self, id: str, options: "CallOptions" = None) -> ProjectView:
         """Fetch a project by id"""
         return await self._client.call(
             'get_v1_projects_id',
             path_params={'id': id},
+            options=options,
+        )
+
+    async def grant(self, id: str, host: str, capability: str, body: Union["GrantRequest", Mapping[str, Any]] = None, options: "CallOptions" = None) -> GrantView:
+        """Grant a host a capability for a project, pinned to a config hash"""
+        return await self._client.call(
+            'put_v1_projects_id_hosts_host_grants_capability',
+            path_params={'id': id, 'host': host, 'capability': capability},
+            body=body,
             options=options,
         )
 
@@ -1595,6 +1738,22 @@ class AsyncProjects:
         """List a project's configuration revisions"""
         return await self._client.call(
             'get_v1_projects_id_revisions',
+            path_params={'id': id},
+            options=options,
+        )
+
+    async def revoke_grant(self, id: str, host: str, capability: str, options: "CallOptions" = None) -> None:
+        """Revoke a host capability grant for a project"""
+        return await self._client.call(
+            'delete_v1_projects_id_hosts_host_grants_capability',
+            path_params={'id': id, 'host': host, 'capability': capability},
+            options=options,
+        )
+
+    async def tidetable(self, id: str, options: "CallOptions" = None) -> TidetableBinding:
+        """Read the TideTable binding of a project"""
+        return await self._client.call(
+            'get_v1_projects_id_tidetable',
             path_params={'id': id},
             options=options,
         )

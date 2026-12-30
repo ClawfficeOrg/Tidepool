@@ -231,6 +231,50 @@ impl Endpoint for DeleteV1ProjectsId {
     }
 }
 
+/// Revoke a host capability grant for a project
+/// `DELETE /v1/projects/{id}/hosts/{host}/grants/{capability}`.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct DeleteV1ProjectsIdHostsHostGrantsCapability {
+    /// Path parameter `id`.
+    pub id: String,
+    /// Path parameter `host`.
+    pub host: String,
+    /// Path parameter `capability`.
+    pub capability: String,
+}
+
+impl DeleteV1ProjectsIdHostsHostGrantsCapability {
+    /// Build the request.
+    pub fn new(
+        id: impl Into<String>,
+        host: impl Into<String>,
+        capability: impl Into<String>,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            host: host.into(),
+            capability: capability.into(),
+            ..Self::default()
+        }
+    }
+}
+
+impl Endpoint for DeleteV1ProjectsIdHostsHostGrantsCapability {
+    type Response = ();
+    const ROUTE: &'static crate::route::RouteInfo =
+        &crate::routes::ROUTE_DELETE_V1_PROJECTS_ID_HOSTS_HOST_GRANTS_CAPABILITY;
+    fn path(&self) -> String {
+        crate::route::path_with(
+            Self::ROUTE.path,
+            &[
+                ("id", self.id.as_str()),
+                ("host", self.host.as_str()),
+                ("capability", self.capability.as_str()),
+            ],
+        )
+    }
+}
+
 /// Delete a single game save
 /// `DELETE /v1/saves/{player_id}/{save_id}`.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -844,6 +888,32 @@ impl Endpoint for GetV1HostsIdCapabilities {
     }
 }
 
+/// Read one TideTable job: status, owner, summary and output
+/// `GET /v1/jobs/{id}`.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct GetV1JobsId {
+    /// Path parameter `id`.
+    pub id: String,
+}
+
+impl GetV1JobsId {
+    /// Build the request.
+    pub fn new(id: impl Into<String>) -> Self {
+        Self {
+            id: id.into(),
+            ..Self::default()
+        }
+    }
+}
+
+impl Endpoint for GetV1JobsId {
+    type Response = crate::types::JobView;
+    const ROUTE: &'static crate::route::RouteInfo = &crate::routes::ROUTE_GET_V1_JOBS_ID;
+    fn path(&self) -> String {
+        crate::route::path_with(Self::ROUTE.path, &[("id", self.id.as_str())])
+    }
+}
+
 /// Query parameters for `get_v1_leaderboards_game_id`.
 ///
 /// The contract does not publish these yet (`docs/API_CONTRACT.md` §5.1);
@@ -1153,6 +1223,33 @@ impl Endpoint for GetV1ProjectsIdRevisionsRevisionId {
                 ("revision_id", self.revision_id.as_str()),
             ],
         )
+    }
+}
+
+/// Read the TideTable binding of a project
+/// `GET /v1/projects/{id}/tidetable`.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct GetV1ProjectsIdTidetable {
+    /// Path parameter `id`.
+    pub id: String,
+}
+
+impl GetV1ProjectsIdTidetable {
+    /// Build the request.
+    pub fn new(id: impl Into<String>) -> Self {
+        Self {
+            id: id.into(),
+            ..Self::default()
+        }
+    }
+}
+
+impl Endpoint for GetV1ProjectsIdTidetable {
+    type Response = crate::types::TidetableBinding;
+    const ROUTE: &'static crate::route::RouteInfo =
+        &crate::routes::ROUTE_GET_V1_PROJECTS_ID_TIDETABLE;
+    fn path(&self) -> String {
+        crate::route::path_with(Self::ROUTE.path, &[("id", self.id.as_str())])
     }
 }
 
@@ -1543,6 +1640,35 @@ impl Endpoint for PostV1AuthRegister {
     }
 }
 
+/// Create a room and join it as its owner
+/// `POST /v1/chatrooms`.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct PostV1Chatrooms {
+    /// Request body.
+    pub body: crate::types::CreateRoomBody,
+}
+
+impl PostV1Chatrooms {
+    /// Build the request.
+    pub fn new(body: crate::types::CreateRoomBody) -> Self {
+        Self {
+            body: body,
+            ..Self::default()
+        }
+    }
+}
+
+impl Endpoint for PostV1Chatrooms {
+    type Response = crate::types::RoomView;
+    const ROUTE: &'static crate::route::RouteInfo = &crate::routes::ROUTE_POST_V1_CHATROOMS;
+    fn path(&self) -> String {
+        Self::ROUTE.path.to_owned()
+    }
+    fn body(&self) -> crate::Result<Option<Vec<u8>>> {
+        Ok(Some(serde_json::to_vec(&self.body)?))
+    }
+}
+
 /// Post a message to a room
 /// `POST /v1/chatrooms/{room}/messages`.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -1896,6 +2022,38 @@ impl Endpoint for PostV1HostsIdExecutionsExecutionIdInterrupt {
     }
 }
 
+/// Stop a running TideTable job: finish the current step, or kill it
+/// `POST /v1/jobs/{id}/stop`.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct PostV1JobsIdStop {
+    /// Path parameter `id`.
+    pub id: String,
+    /// Request body.
+    pub body: crate::types::StopJobRequest,
+}
+
+impl PostV1JobsIdStop {
+    /// Build the request.
+    pub fn new(id: impl Into<String>, body: crate::types::StopJobRequest) -> Self {
+        Self {
+            id: id.into(),
+            body: body,
+            ..Self::default()
+        }
+    }
+}
+
+impl Endpoint for PostV1JobsIdStop {
+    type Response = crate::types::JobView;
+    const ROUTE: &'static crate::route::RouteInfo = &crate::routes::ROUTE_POST_V1_JOBS_ID_STOP;
+    fn path(&self) -> String {
+        crate::route::path_with(Self::ROUTE.path, &[("id", self.id.as_str())])
+    }
+    fn body(&self) -> crate::Result<Option<Vec<u8>>> {
+        Ok(Some(serde_json::to_vec(&self.body)?))
+    }
+}
+
 /// Submit a leaderboard entry for the authenticated player
 /// `POST /v1/leaderboards/{game_id}/entries`.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -2192,6 +2350,38 @@ impl Endpoint for PostV1ProjectsIdConfigurationValidate {
     type Response = crate::types::ValidateResponse;
     const ROUTE: &'static crate::route::RouteInfo =
         &crate::routes::ROUTE_POST_V1_PROJECTS_ID_CONFIGURATION_VALIDATE;
+    fn path(&self) -> String {
+        crate::route::path_with(Self::ROUTE.path, &[("id", self.id.as_str())])
+    }
+    fn body(&self) -> crate::Result<Option<Vec<u8>>> {
+        Ok(Some(serde_json::to_vec(&self.body)?))
+    }
+}
+
+/// Dispatch a TideTable tkrun job to a connected host
+/// `POST /v1/projects/{id}/jobs`.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct PostV1ProjectsIdJobs {
+    /// Path parameter `id`.
+    pub id: String,
+    /// Request body.
+    pub body: crate::types::DispatchJobRequest,
+}
+
+impl PostV1ProjectsIdJobs {
+    /// Build the request.
+    pub fn new(id: impl Into<String>, body: crate::types::DispatchJobRequest) -> Self {
+        Self {
+            id: id.into(),
+            body: body,
+            ..Self::default()
+        }
+    }
+}
+
+impl Endpoint for PostV1ProjectsIdJobs {
+    type Response = crate::types::JobView;
+    const ROUTE: &'static crate::route::RouteInfo = &crate::routes::ROUTE_POST_V1_PROJECTS_ID_JOBS;
     fn path(&self) -> String {
         crate::route::path_with(Self::ROUTE.path, &[("id", self.id.as_str())])
     }
@@ -2584,6 +2774,90 @@ impl Endpoint for PutV1PlayersId {
     }
 }
 
+/// Grant a host a capability for a project, pinned to a config hash
+/// `PUT /v1/projects/{id}/hosts/{host}/grants/{capability}`.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct PutV1ProjectsIdHostsHostGrantsCapability {
+    /// Path parameter `id`.
+    pub id: String,
+    /// Path parameter `host`.
+    pub host: String,
+    /// Path parameter `capability`.
+    pub capability: String,
+    /// Request body.
+    pub body: crate::types::GrantRequest,
+}
+
+impl PutV1ProjectsIdHostsHostGrantsCapability {
+    /// Build the request.
+    pub fn new(
+        id: impl Into<String>,
+        host: impl Into<String>,
+        capability: impl Into<String>,
+        body: crate::types::GrantRequest,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            host: host.into(),
+            capability: capability.into(),
+            body: body,
+            ..Self::default()
+        }
+    }
+}
+
+impl Endpoint for PutV1ProjectsIdHostsHostGrantsCapability {
+    type Response = crate::types::GrantView;
+    const ROUTE: &'static crate::route::RouteInfo =
+        &crate::routes::ROUTE_PUT_V1_PROJECTS_ID_HOSTS_HOST_GRANTS_CAPABILITY;
+    fn path(&self) -> String {
+        crate::route::path_with(
+            Self::ROUTE.path,
+            &[
+                ("id", self.id.as_str()),
+                ("host", self.host.as_str()),
+                ("capability", self.capability.as_str()),
+            ],
+        )
+    }
+    fn body(&self) -> crate::Result<Option<Vec<u8>>> {
+        Ok(Some(serde_json::to_vec(&self.body)?))
+    }
+}
+
+/// Set the TideTable binding of a project
+/// `PUT /v1/projects/{id}/tidetable`.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct PutV1ProjectsIdTidetable {
+    /// Path parameter `id`.
+    pub id: String,
+    /// Request body.
+    pub body: crate::types::BindingRequest,
+}
+
+impl PutV1ProjectsIdTidetable {
+    /// Build the request.
+    pub fn new(id: impl Into<String>, body: crate::types::BindingRequest) -> Self {
+        Self {
+            id: id.into(),
+            body: body,
+            ..Self::default()
+        }
+    }
+}
+
+impl Endpoint for PutV1ProjectsIdTidetable {
+    type Response = crate::types::TidetableBinding;
+    const ROUTE: &'static crate::route::RouteInfo =
+        &crate::routes::ROUTE_PUT_V1_PROJECTS_ID_TIDETABLE;
+    fn path(&self) -> String {
+        crate::route::path_with(Self::ROUTE.path, &[("id", self.id.as_str())])
+    }
+    fn body(&self) -> crate::Result<Option<Vec<u8>>> {
+        Ok(Some(serde_json::to_vec(&self.body)?))
+    }
+}
+
 /// Opt a session into publication
 /// `PUT /v1/sessions/{session}/relay`.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -2633,6 +2907,7 @@ mod typed {
         assert_endpoint::<DeleteV1PoolInvitationsId>();
         assert_endpoint::<DeleteV1PoolMembersId>();
         assert_endpoint::<DeleteV1ProjectsId>();
+        assert_endpoint::<DeleteV1ProjectsIdHostsHostGrantsCapability>();
         assert_endpoint::<DeleteV1SavesPlayerIdSaveId>();
         assert_endpoint::<DeleteV1SessionsSessionRelay>();
         assert_endpoint::<GetHealthz>();
@@ -2653,6 +2928,7 @@ mod typed {
         assert_endpoint::<GetV1Hosts>();
         assert_endpoint::<GetV1HostsId>();
         assert_endpoint::<GetV1HostsIdCapabilities>();
+        assert_endpoint::<GetV1JobsId>();
         assert_endpoint::<GetV1LeaderboardsGameId>();
         assert_endpoint::<GetV1PlayersId>();
         assert_endpoint::<GetV1PlayersIdSubaccounts>();
@@ -2664,6 +2940,7 @@ mod typed {
         assert_endpoint::<GetV1ProjectsIdConfiguration>();
         assert_endpoint::<GetV1ProjectsIdRevisions>();
         assert_endpoint::<GetV1ProjectsIdRevisionsRevisionId>();
+        assert_endpoint::<GetV1ProjectsIdTidetable>();
         assert_endpoint::<GetV1SavesPlayerId>();
         assert_endpoint::<GetV1SavesPlayerIdSaveId>();
         assert_endpoint::<GetV1SessionsSessionRelay>();
@@ -2676,6 +2953,7 @@ mod typed {
         assert_endpoint::<PostV1ApiKeys>();
         assert_endpoint::<PostV1AuthLogin>();
         assert_endpoint::<PostV1AuthRegister>();
+        assert_endpoint::<PostV1Chatrooms>();
         assert_endpoint::<PostV1ChatroomsRoomMessages>();
         assert_endpoint::<PostV1Connections>();
         assert_endpoint::<PostV1Events>();
@@ -2687,6 +2965,7 @@ mod typed {
         assert_endpoint::<PostV1HostsIdExecution>();
         assert_endpoint::<PostV1HostsIdExecutions>();
         assert_endpoint::<PostV1HostsIdExecutionsExecutionIdInterrupt>();
+        assert_endpoint::<PostV1JobsIdStop>();
         assert_endpoint::<PostV1LeaderboardsGameIdEntries>();
         assert_endpoint::<PostV1PlayersSubaccount>();
         assert_endpoint::<PostV1PoolInvitations>();
@@ -2697,6 +2976,7 @@ mod typed {
         assert_endpoint::<PostV1Projects>();
         assert_endpoint::<PostV1ProjectsIdConfigurationInstall>();
         assert_endpoint::<PostV1ProjectsIdConfigurationValidate>();
+        assert_endpoint::<PostV1ProjectsIdJobs>();
         assert_endpoint::<PostV1Runs>();
         assert_endpoint::<PostV1Saves>();
         assert_endpoint::<PostV1SessionsSessionRelayEvents>();
@@ -2709,6 +2989,8 @@ mod typed {
         assert_endpoint::<PutV1GamesGameIdSettings>();
         assert_endpoint::<PutV1LeaderboardsGameIdEntriesPlayerId>();
         assert_endpoint::<PutV1PlayersId>();
+        assert_endpoint::<PutV1ProjectsIdHostsHostGrantsCapability>();
+        assert_endpoint::<PutV1ProjectsIdTidetable>();
         assert_endpoint::<PutV1SessionsSessionRelay>();
     }
 }

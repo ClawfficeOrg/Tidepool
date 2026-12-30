@@ -868,6 +868,10 @@ def _run_step(
     )
     params = interpolate(step.params, variables, f"step {step.id!r}")
     auth = interpolate(step.auth, variables, f"step {step.id!r} auth")
+    # Expectations may name per-binding variables (`{{binding}}`) or the
+    # provisioned operator email. Without this the literal template never
+    # matches what the pool returns.
+    expect = interpolate(step.expect, variables, f"step {step.id!r} expect")
     request_params = dict(params)
     request_params["auth"] = auth
     try:
@@ -885,7 +889,7 @@ def _run_step(
                 f"({describe_value(result)})"
             )
     if not outcome.failures:
-        mismatches = match_expectation(step.expect, result)
+        mismatches = match_expectation(expect, result)
         outcome.failures.extend(
             f"{mismatch.path or 'result'}: {mismatch.message}" for mismatch in mismatches
         )

@@ -271,6 +271,7 @@ const ROUTES: &[RouteSpec] = &[
         tag: "jobs",
         summary: "Read one TideTable job: status, owner, summary and output",
         access: Access::MemberOrApiKey,
+        required_scope: Some("projects:read"),
         response: Some("JobView"),
         errors: &["404"],
         ..HUB
@@ -3131,7 +3132,7 @@ mod tests {
             .iter()
             .filter(|route| route.required_scope.is_some())
             .count();
-        assert_eq!(scoped, 16, "16 hub operations require an API-key scope");
+        assert_eq!(scoped, 17, "17 hub operations require an API-key scope");
     }
 
     /// Every hub operation documents its request body and every JSON success

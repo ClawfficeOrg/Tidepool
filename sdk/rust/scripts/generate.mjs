@@ -86,6 +86,13 @@ const NAMES = {
   post_v1_projects_id_configuration_validate: ["projects", "validateConfiguration"],
   get_v1_projects_id_revisions: ["projects", "revisions"],
   get_v1_projects_id_revisions_revision_id: ["projects", "revision"],
+  get_v1_projects_id_tidetable: ["projects", "tidetable"],
+  put_v1_projects_id_tidetable: ["projects", "bindTidetable"],
+  post_v1_projects_id_jobs: ["projects", "dispatchJob"],
+  put_v1_projects_id_hosts_host_grants_capability: ["projects", "grant"],
+  delete_v1_projects_id_hosts_host_grants_capability: ["projects", "revokeGrant"],
+  get_v1_jobs_id: ["jobs", "get"],
+  post_v1_jobs_id_stop: ["jobs", "stop"],
 
   post_v1_triggers_validate: ["triggers", "validate"],
   post_v1_triggers_install: ["triggers", "install"],
@@ -95,6 +102,7 @@ const NAMES = {
   get_v1_activity_runs_run: ["activity", "run"],
 
   get_v1_chatrooms: ["chatrooms", "list"],
+  post_v1_chatrooms: ["chatrooms", "create"],
   get_v1_chatrooms_room_members: ["chatrooms", "members"],
   get_v1_chatrooms_room_messages: ["chatrooms", "messages"],
   post_v1_chatrooms_room_messages: ["chatrooms", "send"],

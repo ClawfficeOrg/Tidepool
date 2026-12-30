@@ -148,10 +148,7 @@ impl Filters {
                 return false;
             }
         }
-        if !self.status.is_empty() && entry.status != self.status {
-            return false;
-        }
-        true
+        self.status.is_empty() || entry.status == self.status
     }
 
     /// The filter combination as one readable line.
