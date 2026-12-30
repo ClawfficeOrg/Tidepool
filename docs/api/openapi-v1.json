@@ -6320,14 +6320,18 @@
         "security": [
           {
             "bearerAuth": []
+          },
+          {
+            "apiKeyAuth": []
           }
         ],
-        "summary": "Send interrupt_execution to the host running an execution",
+        "summary": "Interrupt an execution. API keys need runs:dispatch and projects:read and must have dispatched the manual run.",
         "tags": [
           "hosts"
         ],
-        "x-auth": "member",
+        "x-auth": "member_or_api_key",
         "x-contract-version": "1.0.0",
+        "x-required-scope": "runs:dispatch",
         "x-surface": "hub"
       }
     },

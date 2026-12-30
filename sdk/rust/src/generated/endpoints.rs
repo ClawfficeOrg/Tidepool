@@ -1976,7 +1976,7 @@ impl Endpoint for PostV1HostsIdExecutions {
     }
 }
 
-/// Send interrupt_execution to the host running an execution
+/// Interrupt an execution. API keys need runs:dispatch and projects:read and must have dispatched the manual run.
 /// `POST /v1/hosts/{id}/executions/{execution_id}/interrupt`.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct PostV1HostsIdExecutionsExecutionIdInterrupt {

@@ -272,7 +272,7 @@ export interface Resources {
      */
     get(id: string, options?: RequestOptions): Promise<HostView>;
     /**
-     * Send interrupt_execution to the host running an execution
+     * Interrupt an execution. API keys need runs:dispatch and projects:read and must have dispatched the manual run.
      */
     interruptExecution(params: { id: string; execution_id: string; }, body: JsonObject, options?: RequestOptions): Promise<InterruptExecutionResponse>;
     /**

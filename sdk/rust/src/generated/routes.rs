@@ -7,7 +7,7 @@ pub use crate::route::{Auth, Method, RouteInfo, Surface};
 
 /// SHA-256 of the contract this module was generated from.
 pub const CONTRACT_SHA256: &str =
-    "2f4fcb06676585bfa286e328e2bda0429922d9202405ee04705f9bd803b9d78d";
+    "4f0ca7299c4c5c657f870cddc702d87045a464e9769d3627317f325ad482af94";
 
 /// Contract version reported by the committed document.
 pub const CONTRACT_VERSION: &str = "1.0.0";
@@ -1326,7 +1326,7 @@ pub static ROUTE_POST_V1_HOSTS_ID_EXECUTIONS: RouteInfo = RouteInfo {
     summary: "Create or replay a create-agent intent with a stable execution id",
 };
 
-/// `POST /v1/hosts/{id}/executions/{execution_id}/interrupt` — Send interrupt_execution to the host running an execution
+/// `POST /v1/hosts/{id}/executions/{execution_id}/interrupt` — Interrupt an execution. API keys need runs:dispatch and projects:read and must have dispatched the manual run.
 pub static ROUTE_POST_V1_HOSTS_ID_EXECUTIONS_EXECUTION_ID_INTERRUPT: RouteInfo = RouteInfo {
     operation_id: "post_v1_hosts_id_executions_execution_id_interrupt",
     method: Method::Post,
@@ -1338,12 +1338,12 @@ pub static ROUTE_POST_V1_HOSTS_ID_EXECUTIONS_EXECUTION_ID_INTERRUPT: RouteInfo =
     success: &[200, 202],
     errors: &[401, 403, 404, 409],
     rate_limited: true,
-    auth: Auth::Member,
-    scope: None,
+    auth: Auth::MemberOrApiKey,
+    scope: Some("runs:dispatch"),
     role: None,
     surface: Surface::Hub,
     deprecated: false,
-    summary: "Send interrupt_execution to the host running an execution",
+    summary: "Interrupt an execution. API keys need runs:dispatch and projects:read and must have dispatched the manual run.",
 };
 
 /// `POST /v1/jobs/{id}/stop` — Stop a running TideTable job: finish the current step, or kill it

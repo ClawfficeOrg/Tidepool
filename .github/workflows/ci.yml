@@ -365,6 +365,9 @@ jobs:
           cargo build -p tidepool -p tidepool-host-agent
           cargo build --manifest-path sdk/conformance/adapters/rust/Cargo.toml
 
+      - name: Check manual interrupt ownership against MySQL
+        run: cargo test -p tidepool --lib manual_interrupt_ownership -- --ignored
+
       - name: Run the suite against a real pool
         run: |
           set -euo pipefail

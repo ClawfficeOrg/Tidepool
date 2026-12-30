@@ -547,21 +547,65 @@ pub struct InterruptExecutionResponse {
     pub sent: bool,
 }
 
+/// Require a single dispatch record for this key. Older runs and missing
+/// audit evidence stay under operator control.
+async fn owns_manual_execution(
+    pool: &MySqlPool,
+    key: &crate::middleware::api_key::ApiKeyAuth,
+    host_id: &str,
+    execution_id: &str,
+) -> Result<bool, sqlx::Error> {
+    let count = sqlx::query_scalar::<_, i64>(
+        "SELECT COUNT(*) FROM run_steps s
+         JOIN runs r ON r.id = s.run_id
+         JOIN audit_events a ON a.organization_id = r.organization_id
+            AND a.target_kind = 'run' AND a.target_public_id = r.public_id
+         WHERE r.organization_id = ? AND r.origin = 'manual'
+            AND s.host_public_id = ? AND s.execution_id = ?
+            AND a.action = 'run.dispatch' AND a.actor_kind = 'api_key'
+            AND a.actor_public_id = ?",
+    )
+    .bind(key.organization_id())
+    .bind(host_id)
+    .bind(execution_id)
+    .bind(&key.key.public_id)
+    .fetch_one(pool)
+    .await?;
+    Ok(count == 1)
+}
+
 /// Ask the host running an execution to stop it.
 #[tracing::instrument(skip(pool, auth))]
 async fn interrupt_execution(
     pool: Option<web::Data<MySqlPool>>,
-    auth: OperatorAuth,
+    auth: crate::api::manual_runs::HubAuth,
     path: web::Path<(String, String)>,
     req: HttpRequest,
 ) -> HttpResponse {
-    if let Err(e) = auth.require_mutating() {
+    use crate::api::manual_runs::HubAuth;
+    use crate::entities::api_key::ApiKeyScope;
+    if let Err(e) = auth.require_write(ApiKeyScope::RunsDispatch) {
         return error_response(e);
     }
     let Some(pool) = pool else {
         return db_unavailable(&req);
     };
     let (host_id, execution_id) = path.into_inner();
+
+    let principal = match &auth {
+        HubAuth::Member(member) => actor(member),
+        HubAuth::Key(key) => {
+            if let Err(e) = key.require_scope(ApiKeyScope::ProjectsRead) {
+                return error_response(e);
+            }
+            let owned = owns_manual_execution(pool.get_ref(), key, &host_id, &execution_id).await;
+            match owned {
+                Ok(true) => AuditActor::api_key(&key.key.public_id, &key.key.prefix),
+                Ok(false) => return map_protocol_error(HostProtocolError::ExecutionNotFound, &req),
+                Err(_) => return db_unavailable(&req),
+            }
+        }
+    };
 
     match protocol_svc::interrupt_host_execution(
         pool.get_ref(),
@@ -576,7 +620,7 @@ async fn interrupt_execution(
                 pool.get_ref(),
                 AuditEntry {
                     organization_id: auth.organization_id(),
-                    actor: actor(&auth),
+                    actor: principal,
                     action: "host.execution_interrupt",
                     target_kind: Some("execution"),
                     target_public_id: Some(&execution.id),
@@ -722,8 +766,111 @@ mod tests {
         );
     }
 
+    fn interrupt_key(scopes: &str) -> crate::middleware::api_key::ApiKeyAuth {
+        use crate::entities::api_key::{ApiKey, ApiKeyStatus};
+        use crate::middleware::api_key::ApiKeyAuth;
+        ApiKeyAuth {
+            key: ApiKey {
+                id: 1,
+                public_id: "11111111-1111-4111-8111-111111111111".into(),
+                organization_id: 7,
+                name: "CI".into(),
+                prefix: "tpk_11111111".into(),
+                secret_hash: String::new(),
+                scopes: scopes.into(),
+                status: ApiKeyStatus::Active,
+                created_by: Some(2),
+                last_used_at: None,
+                revoked_at: None,
+                created_at: "2026-10-19T12:00:00Z".parse().expect("ts"),
+                updated_at: "2026-10-19T12:00:00Z".parse().expect("ts"),
+            },
+            request_id: "req-test".into(),
+        }
+    }
+
     #[actix_web::test]
-    async fn interrupt_requires_a_member_token() {
+    async fn interrupt_rejects_keys_missing_either_scope() {
+        let pool = sqlx::mysql::MySqlPoolOptions::new()
+            .connect_lazy("mysql://localhost/test")
+            .unwrap();
+        for scopes in [r#"["runs:dispatch"]"#, r#"["projects:read"]"#] {
+            let response = interrupt_execution(
+                Some(web::Data::new(pool.clone())),
+                crate::api::manual_runs::HubAuth::Key(interrupt_key(scopes)),
+                web::Path::from(("host".into(), "execution".into())),
+                test::TestRequest::post().to_http_request(),
+            )
+            .await;
+            assert_eq!(response.status(), TestStatus::FORBIDDEN);
+        }
+    }
+
+    #[actix_web::test]
+    #[ignore = "requires MySQL in the SDK conformance job"]
+    async fn manual_interrupt_ownership() {
+        // Connection-local tables keep this test independent of application data.
+        let pool = sqlx::mysql::MySqlPoolOptions::new()
+            .max_connections(1)
+            .connect(&std::env::var("DATABASE_URL").unwrap())
+            .await
+            .unwrap();
+        let mut key = interrupt_key(r#"["runs:dispatch","projects:read"]"#);
+        for statement in [
+            "CREATE TEMPORARY TABLE runs AS SELECT 1 id, 7 organization_id, 'manual' origin, 'r' public_id",
+            "CREATE TEMPORARY TABLE run_steps AS SELECT 1 run_id, 'host' host_public_id, 'exec' execution_id",
+            "CREATE TEMPORARY TABLE audit_events AS SELECT 7 organization_id, 'run' target_kind, 'r' target_public_id, 'run.dispatch' action, 'api_key' actor_kind, 'owner' actor_public_id WHERE FALSE",
+        ] {
+            sqlx::query(statement).execute(&pool).await.unwrap();
+        }
+        assert!(
+            !owns_manual_execution(&pool, &key, "host", "exec")
+                .await
+                .unwrap()
+        );
+        key.key.public_id = "owner".into();
+        assert!(
+            !owns_manual_execution(&pool, &key, "host", "exec")
+                .await
+                .unwrap()
+        );
+        sqlx::query(
+            "INSERT INTO audit_events VALUES (7, 'run', 'r', 'run.dispatch', 'api_key', 'owner')",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+        let other = interrupt_key(r#"["runs:dispatch","projects:read"]"#);
+        assert!(
+            !owns_manual_execution(&pool, &other, "host", "exec")
+                .await
+                .unwrap()
+        );
+        assert!(
+            owns_manual_execution(&pool, &key, "host", "exec")
+                .await
+                .unwrap()
+        );
+        assert!(
+            !owns_manual_execution(&pool, &key, "other", "exec")
+                .await
+                .unwrap()
+        );
+        assert!(
+            !owns_manual_execution(&pool, &key, "host", "other")
+                .await
+                .unwrap()
+        );
+        key.key.organization_id = 8;
+        assert!(
+            !owns_manual_execution(&pool, &key, "host", "exec")
+                .await
+                .unwrap()
+        );
+    }
+
+    #[actix_web::test]
+    async fn interrupt_requires_authentication() {
         let app = test::init_service(App::new().configure(config)).await;
         let req = test::TestRequest::post()
             .uri("/v1/hosts/host-1/executions/exec-1/interrupt")

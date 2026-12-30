@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Dict, Optional, Tuple
 
-CONTRACT_SHA256 = '2f4fcb06676585bfa286e328e2bda0429922d9202405ee04705f9bd803b9d78d'
+CONTRACT_SHA256 = '4f0ca7299c4c5c657f870cddc702d87045a464e9769d3627317f325ad482af94'
 
 CONTRACT_VERSION = '1.0.0'
 
@@ -1513,12 +1513,12 @@ ROUTES: Dict[str, Route] = {
         success=(200, 202),
         errors=(401, 403, 404, 409),
         rate_limited=True,
-        auth='member',
-        scope=None,
+        auth='member_or_api_key',
+        scope='runs:dispatch',
         role=None,
         surface='hub',
         deprecated=False,
-        summary='Send interrupt_execution to the host running an execution',
+        summary='Interrupt an execution. API keys need runs:dispatch and projects:read and must have dispatched the manual run.',
     ),
     'post_v1_jobs_id_stop': Route(
         operation_id='post_v1_jobs_id_stop',

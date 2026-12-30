@@ -3122,3 +3122,10 @@ console, host agent) passes.
 ## Manual dispatch and host recovery
 
 A manual trigger uses `event: {"type":"manual"}` with no provider or connection. Set `filters.resource` to `{"kind":"manual","id":"<trigger name>"}` and require `from_users`. Only authenticated manual runs can start it. This lets a chat bridge reuse dispatch authorization and the existing delivery key without a placeholder provider.
+
+## Manual execution interrupts
+
+Use the original API-key dispatch audit event to identify the owner of a
+manual run. Check organization, host, execution and key together before
+sending an interrupt. Keep the existing operator path for older runs and
+runs whose audit write failed. No host protocol change or migration is needed.

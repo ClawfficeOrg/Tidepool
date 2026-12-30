@@ -122,6 +122,23 @@ async fn dispatch_run(
     match dispatch_svc::dispatch_manual(pool.get_ref(), auth.organization_id(), &request).await {
         Ok(outcome) => {
             let deduplicated = outcome.deduplicated;
+            // Only the first successful dispatch establishes ownership. A replay
+            // must never grant a second credential control over another run.
+            if !deduplicated && let HubAuth::Key(key) = &auth {
+                use crate::services::api_keys::{self, AuditActor, AuditEntry};
+                api_keys::audit(
+                    pool.get_ref(),
+                    AuditEntry {
+                        organization_id: key.organization_id(),
+                        actor: AuditActor::api_key(&key.key.public_id, &key.key.prefix),
+                        action: "run.dispatch",
+                        target_kind: Some("run"),
+                        target_public_id: Some(&outcome.run.id),
+                        detail: serde_json::Value::Null,
+                    },
+                )
+                .await;
+            }
             let body = ManualDispatchResponse::from(outcome);
             if deduplicated {
                 HttpResponse::Ok().json(body)

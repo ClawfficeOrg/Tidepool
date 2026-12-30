@@ -132,7 +132,7 @@ The machine-readable document is served at `/openapi.json` and at the pinned maj
 | GET | `/v1/hosts/{id}/capabilities` | member | — | — | 200 | HostCapabilityReport |
 | POST | `/v1/hosts/{id}/capabilities` | host | — | CapabilityReportRequest | 200 | HostCapabilityReport |
 | POST | `/v1/hosts/{id}/executions` | member | — | CreateExecutionRequest | 201 | CreateExecutionResponse |
-| POST | `/v1/hosts/{id}/executions/{execution_id}/interrupt` | member | — | — | 202 | InterruptExecutionResponse |
+| POST | `/v1/hosts/{id}/executions/{execution_id}/interrupt` | member_or_api_key | runs:dispatch | — | 202 | InterruptExecutionResponse |
 | POST | `/v1/hosts/enrollment-tokens` | member_or_api_key | daemons:enroll | MintEnrollmentTokenRequest | 201 | MintEnrollmentTokenResponse |
 | POST | `/v1/hosts/enroll` | public | — | EnrollHostRequest | 201 | HostView |
 

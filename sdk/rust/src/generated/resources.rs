@@ -391,7 +391,7 @@ pub mod blocking_api {
             client.call(&crate::endpoints::GetV1HostsId::new(id))
         }
 
-        /// Send interrupt_execution to the host running an execution
+        /// Interrupt an execution. API keys need runs:dispatch and projects:read and must have dispatched the manual run.
         pub fn interrupt_execution(
             client: &crate::blocking::Client,
             id: &str,
@@ -1320,7 +1320,7 @@ pub mod async_api {
             client.call(&crate::endpoints::GetV1HostsId::new(id)).await
         }
 
-        /// Send interrupt_execution to the host running an execution
+        /// Interrupt an execution. API keys need runs:dispatch and projects:read and must have dispatched the manual run.
         pub async fn interrupt_execution(
             client: &crate::asynchronous::Client,
             id: &str,
