@@ -866,6 +866,10 @@ export class RunsController {
   private detailToken = 0;
   /** The pending live timer, when one is scheduled. */
   private pollHandle: unknown = null;
+  private feedHandle: unknown = null;
+  private feedGeneration = 0;
+  private feedReading = false;
+  private listener: ((state: RunsViewState) => void) | null = null;
 
   constructor(options: RunsControllerOptions) {
     this.transport = options.transport;
@@ -1137,8 +1141,81 @@ export class RunsController {
     return this.state;
   }
 
-  /** Stop the live timer; safe to call more than once. */
+  /** Subscribe the page to both feed and detail timer results. */
+  subscribe(listener: (state: RunsViewState) => void): void {
+    this.listener = listener;
+  }
+
+  /** Start a single polling chain. Foreground reads always take precedence. */
+  followFeed(onRetry: (retrying: boolean) => void, immediate = false): void {
+    this.pauseFeed();
+    const generation = this.feedGeneration;
+    let failures = 0;
+    const active = () => generation === this.feedGeneration;
+    const tick = async () => {
+      if (!active()) return;
+      this.feedHandle = null;
+      const { phase, busy, loadingMore, filters, items } = this.state;
+      const token = this.listToken;
+      const current = () => active() && token === this.listToken;
+      let delay = this.pollIntervalMs;
+      if (phase === 'ready' && !busy && !loadingMore && !this.feedReading) {
+        this.feedReading = true;
+        try {
+          // Rebuild the loaded window atomically. Entries can change status,
+          // move to the front, or drop out of a filter between snapshots.
+          const depth = Math.max(ACTIVITY_PAGE_SIZE, items.length);
+          const rows: ActivityEntry[] = [];
+          let cursor: string | undefined;
+          let hasMore = false;
+          const seen = new Set<string>();
+          for (let offset = 0; offset < depth && current(); offset += 100) {
+            const limit = Math.min(100, depth - offset);
+            const page = await this.transport.list(activityQuery(filters, { limit, cursor }));
+            hasMore = page.hasMore;
+            cursor = page.nextCursor ?? undefined;
+            for (const row of filterActivityEntries(page.items, filters)) {
+              const key = row.kind + '/' + row.id;
+              if (!seen.has(key)) rows.push(row);
+              seen.add(key);
+            }
+            if (!hasMore || !cursor) break;
+          }
+          if (current()) {
+            failures = 0;
+            this.state = { ...this.state, items: rows, hasMore, nextCursor: cursor ?? null };
+            onRetry(false);
+            this.listener?.(this.state);
+          }
+        } catch (error) {
+          if (current()) {
+            // A temporary outage should leave the last good feed readable.
+            const retryAfter = presentProblem(error).retryAfterMs ?? 0;
+            delay = Math.max(retryAfter, Math.min(30_000, delay * 2 ** ++failures));
+            onRetry(true);
+          }
+        } finally {
+          this.feedReading = false;
+        }
+      }
+      if (active()) this.feedHandle = this.scheduler.schedule(tick, delay);
+    };
+    this.feedHandle = this.scheduler.schedule(tick, immediate ? 0 : this.pollIntervalMs);
+  }
+
+  /** Invalidate in-flight background reads without cancelling a filter change. */
+  pauseFeed(): void {
+    this.feedGeneration += 1;
+    if (this.feedHandle !== null) this.scheduler.cancel(this.feedHandle);
+    this.feedHandle = null;
+  }
+
+  /** Stop both timers and invalidate any pending replies. */
   dispose(): void {
+    this.listener = null;
+    this.pauseFeed();
+    this.listToken += 1;
+    this.detailToken += 1;
     this.stopPolling();
   }
 
@@ -1148,7 +1225,7 @@ export class RunsController {
     if (!this.state.live) return;
     this.pollHandle = this.scheduler.schedule(() => {
       this.pollHandle = null;
-      return this.pollDetailOnce();
+      return this.pollDetailOnce().then(() => this.listener?.(this.state));
     }, this.pollIntervalMs);
   }
 

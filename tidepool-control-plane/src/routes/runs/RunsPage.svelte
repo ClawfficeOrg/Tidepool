@@ -64,15 +64,16 @@
   }: Props = $props();
 
   // svelte-ignore state_referenced_locally
-  let view = $state<RunsViewState>(initial);
+  let view = $state.raw<RunsViewState>(initial);
+  const feedReady = $derived(view.phase === 'ready');
 
   /** Build the controller once: the page keeps one view of one pool. */
   // svelte-ignore state_referenced_locally
   const controller: RunsController | null = (() => {
-    if (transport) return new RunsController({ transport });
+    if (transport) return new RunsController({ transport, initial });
     if (!canLoadRuns(pool, token)) return null;
     try {
-      return new RunsController({ transport: runsTransport(poolClient(pool, { token })) });
+      return new RunsController({ transport: runsTransport(poolClient(pool, { token })), initial });
     } catch {
       return null;
     }
@@ -142,7 +143,27 @@
     }
   });
 
-  $effect(() => () => controller?.dispose());
+  let paused = $state(false);
+  let retrying = $state(false);
+  let hidden = $state(false);
+
+  $effect(() => {
+    if (!controller) return;
+    controller.subscribe(adopt);
+    const visibility = () => { hidden = document.hidden; };
+    visibility();
+    document.addEventListener('visibilitychange', visibility);
+    return () => {
+      document.removeEventListener('visibilitychange', visibility);
+      controller.dispose();
+    };
+  });
+
+  $effect(() => {
+    if (!controller || paused || hidden || !feedReady) return;
+    controller.followFeed((waiting) => { retrying = waiting; }, true);
+    return () => controller.pauseFeed();
+  });
 
   /** Apply one filter and reload the first page. */
   async function filter(field: ActivityFilterField, value: string): Promise<void> {
@@ -212,9 +233,8 @@
   <h1 class="tp-page__title" id="tp-runs-title">Runs</h1>
   <p class="tp-page__lede">
     What arrived, whether it matched a trigger, what ran, and what each step
-    wrote. Filters combine, the detail follows a running execution live, and a
-    failure names the code the pool recorded beside the sentence that explains
-    it.
+    wrote. Activity refreshes every 1.5 seconds while this tab is visible.
+    Open a run to follow its steps and output.
   </p>
 
   {#if !configured}
@@ -389,6 +409,15 @@
         <section class="tp-runs__feed" aria-labelledby="tp-runs-feed-title">
           <div class="tp-runs__section-header">
             <h2 class="tp-runs__section-title" id="tp-runs-feed-title">Activity</h2>
+            {#if controller && view.phase === 'ready'}
+              <span class="tp-runs__live" role="status">
+                {paused ? 'Paused' : retrying ? 'Reconnecting…' : 'Live'}
+              </span>
+              <button class="tp-button" type="button" data-runs-action="toggle-live"
+                onclick={() => { paused = !paused; }}>
+                {paused ? 'Resume updates' : 'Pause updates'}
+              </button>
+            {/if}
             <button
               class="tp-button"
               type="button"
@@ -469,6 +498,11 @@
     justify-content: space-between;
     flex-wrap: wrap;
     gap: var(--tp-space-2);
+  }
+
+  .tp-runs__live {
+    margin-inline-end: auto;
+    color: var(--tp-text-muted);
   }
 
   .tp-runs__section-title {

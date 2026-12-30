@@ -230,3 +230,12 @@ bullets over prose. Read the last few sections before starting a similar task.
 ## Manual dispatch and host recovery
 
 Exercise host reconnect through `recover_for_host` against MySQL. Testing `recover_run` alone misses the scan query. Grouping by both run IDs keeps the scan ordered and unique when several steps share a host. A delivery key deduplicates the run, while a stable printable execution ID lets the host recognize the same step after reconnect.
+
+## Live activity and run detail
+
+- A scheduled controller read must publish its result to the mounted page.
+  Updating the controller snapshot alone leaves the rendered detail stale.
+  Check both the subscription and the rendered rows when testing timers.
+- A filter change or a pause can race an in-flight feed read. Reject old
+  responses before publishing, including when a request completes after
+  the page has been disposed.

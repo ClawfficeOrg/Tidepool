@@ -422,7 +422,7 @@ describe('a step output is readable and copied exactly', () => {
   const output = 'first line\n  <tag> & more\n\nlast line';
   const analysed = step({ id: 'step-analyse', step: 'analyse', output });
 
-  it('keeps every character of the agent’s text', () => {
+  it('keeps every character of the agentâ€™s text', () => {
     expect(stepOutputText(analysed)).toBe(output);
   });
 
@@ -518,6 +518,8 @@ describe('a running execution updates live', () => {
       initial: { phase: 'ready', projects: [PROJECT_A] },
     });
 
+    const published: string[] = [];
+    controller.subscribe((state) => published.push(state.detail?.run.status ?? 'missing'));
     const opened = await controller.selectRun('run-live');
     expect(opened.live).toBe(true);
     expect(opened.detail?.run.status).toBe('pending');
@@ -534,6 +536,7 @@ describe('a running execution updates live', () => {
     expect(controller.snapshot().live).toBe(false);
     expect(scheduler.pending).toHaveLength(0);
     expect(calls).toEqual(['run-live', 'run-live', 'run-live']);
+    expect(published).toEqual(['running', 'succeeded']);
   });
 
   it('does not schedule a timer for a run that already finished', async () => {
@@ -631,5 +634,90 @@ describe('manual dispatch input', () => {
     expect(dispatchSentence({ runId: 'run-a', deduplicated: true })).toContain(
       'returned the existing run run-a',
     );
+  });
+});
+
+describe('live activity feed', () => {
+  it('keeps the selected run, filters and loaded history while moving updated rows', async () => {
+    const scheduler = testScheduler();
+    const first = Array.from({ length: 100 }, (_, i) => entry({ ...RUN_A, id: String(i) }));
+    const calls: unknown[] = [];
+    const controller = controllerFor({
+      ...UNUSED_TRANSPORT,
+      list: async (query) => {
+        calls.push(query);
+        return query?.cursor
+          ? { items: [RUN_B, first[0]!, STEP_A], hasMore: true, nextCursor: 'older' }
+          : { items: first, hasMore: true, nextCursor: 'next' };
+      },
+    }, { scheduler, initial: state({
+      filters: { ...emptyActivityFilters(), project: PROJECT_A.id },
+      items: [...first, STEP_A, RECEIPT_A, RUN_A],
+      selectedRunId: 'run-a',
+    }) });
+    const updates: RunsViewState[] = [];
+    controller.subscribe((snapshot) => updates.push(snapshot));
+    controller.followFeed(() => {});
+    await scheduler.fireNext();
+    expect(calls).toEqual([
+      { limit: 100, project: PROJECT_A.id },
+      { limit: 3, cursor: 'next', project: PROJECT_A.id },
+    ]);
+    expect(updates).toHaveLength(1);
+    expect(updates[0]?.items).toEqual([...first, STEP_A]);
+    expect(updates[0]?.nextCursor).toBe('older');
+    expect(updates[0]?.selectedRunId).toBe('run-a');
+    expect(scheduler.pending).toHaveLength(1);
+    controller.dispose();
+    expect(scheduler.pending).toHaveLength(0);
+  });
+
+  it('retains the last snapshot on a transient failure and backs off until recovery', async () => {
+    const scheduler = testScheduler();
+    let calls = 0;
+    const controller = controllerFor({
+      ...UNUSED_TRANSPORT,
+      list: async () => {
+        if (++calls === 1) throw new Error('offline');
+        return { items: [RUN_A], hasMore: false, nextCursor: null };
+      },
+    }, { scheduler, initial: state() });
+    const retry: boolean[] = [];
+    controller.followFeed((waiting) => retry.push(waiting));
+    await scheduler.fireNext();
+    expect(controller.snapshot().items).toEqual(ALL_ENTRIES);
+    expect(scheduler.pending[0]?.delayMs).toBe(3000);
+    await scheduler.fireNext();
+    expect(controller.snapshot().items).toEqual([RUN_A]);
+    expect(scheduler.pending[0]?.delayMs).toBe(1500);
+    expect(retry).toEqual([true, false]);
+  });
+
+  it('ignores a late poll after a filter change or pause and never overlaps polls', async () => {
+    const scheduler = testScheduler();
+    let finish!: () => void;
+    const controller = controllerFor({
+      ...UNUSED_TRANSPORT,
+      list: (query) => query?.project
+        ? Promise.resolve({ items: [RUN_B], hasMore: false, nextCursor: null })
+        : new Promise((resolve) => {
+            finish = () => resolve({ items: [RUN_A], hasMore: false, nextCursor: null });
+          }),
+    }, { scheduler, initial: state() });
+    controller.followFeed(() => {});
+    const pending = scheduler.fireNext();
+    expect(scheduler.pending).toHaveLength(0);
+    await controller.setFilter('project', PROJECT_B.id);
+    finish();
+    await pending;
+    expect(controller.snapshot().items).toEqual([RUN_B]);
+    controller.pauseFeed();
+    expect(scheduler.pending).toHaveLength(0);
+    controller.followFeed(() => {}, true);
+    expect(scheduler.pending[0]?.delayMs).toBe(0);
+    const late = scheduler.fireNext();
+    controller.dispose();
+    await late;
+    expect(scheduler.pending).toHaveLength(0);
   });
 });
