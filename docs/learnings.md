@@ -226,3 +226,12 @@ bullets over prose. Read the last few sections before starting a similar task.
   deadline relative to the caller's clock. Return the helper's clock, or a
   `base + interval` drive lands a few microseconds short of the interval and a
   timer test fails intermittently by design.
+
+## Live activity and run detail
+
+- A scheduled controller read must publish its result to the mounted page.
+  Updating the controller snapshot alone leaves the rendered detail stale.
+  Check both the subscription and the rendered rows when testing timers.
+- A filter change or a pause can race an in-flight feed read. Reject old
+  responses before publishing, including when a request completes after
+  the page has been disposed.
