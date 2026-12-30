@@ -7,7 +7,7 @@ pub use crate::route::{Auth, Method, RouteInfo, Surface};
 
 /// SHA-256 of the contract this module was generated from.
 pub const CONTRACT_SHA256: &str =
-    "eca411cfc4822b567b5a7b2abb1378e63704e11e598aa3d727de94cc8ad28d93";
+    "2f4fcb06676585bfa286e328e2bda0429922d9202405ee04705f9bd803b9d78d";
 
 /// Contract version reported by the committed document.
 pub const CONTRACT_VERSION: &str = "1.0.0";
@@ -182,6 +182,26 @@ pub static ROUTE_DELETE_V1_PROJECTS_ID: RouteInfo = RouteInfo {
     surface: Surface::Hub,
     deprecated: false,
     summary: "Delete a project and its revisions",
+};
+
+/// `DELETE /v1/projects/{id}/hosts/{host}/grants/{capability}` — Revoke a host capability grant for a project
+pub static ROUTE_DELETE_V1_PROJECTS_ID_HOSTS_HOST_GRANTS_CAPABILITY: RouteInfo = RouteInfo {
+    operation_id: "delete_v1_projects_id_hosts_host_grants_capability",
+    method: Method::Delete,
+    path: "/v1/projects/{id}/hosts/{host}/grants/{capability}",
+    path_params: &["id", "host", "capability"],
+    query_params: &[],
+    has_body: false,
+    response: "()",
+    success: &[204],
+    errors: &[401, 403, 404],
+    rate_limited: true,
+    auth: Auth::Member,
+    scope: None,
+    role: None,
+    surface: Surface::Hub,
+    deprecated: false,
+    summary: "Revoke a host capability grant for a project",
 };
 
 /// `DELETE /v1/saves/{player_id}/{save_id}` — Delete a single game save
@@ -586,6 +606,26 @@ pub static ROUTE_GET_V1_HOSTS_ID_CAPABILITIES: RouteInfo = RouteInfo {
     summary: "Read the host's last capability report and offered providers",
 };
 
+/// `GET /v1/jobs/{id}` — Read one TideTable job: status, owner, summary and output
+pub static ROUTE_GET_V1_JOBS_ID: RouteInfo = RouteInfo {
+    operation_id: "get_v1_jobs_id",
+    method: Method::Get,
+    path: "/v1/jobs/{id}",
+    path_params: &["id"],
+    query_params: &[],
+    has_body: false,
+    response: "JobView",
+    success: &[200],
+    errors: &[401, 403, 404],
+    rate_limited: true,
+    auth: Auth::MemberOrApiKey,
+    scope: Some("projects:read"),
+    role: None,
+    surface: Surface::Hub,
+    deprecated: false,
+    summary: "Read one TideTable job: status, owner, summary and output",
+};
+
 /// `GET /v1/leaderboards/{game_id}` — Fetch one ranked page of a leaderboard
 pub static ROUTE_GET_V1_LEADERBOARDS_GAME_ID: RouteInfo = RouteInfo {
     operation_id: "get_v1_leaderboards_game_id",
@@ -804,6 +844,26 @@ pub static ROUTE_GET_V1_PROJECTS_ID_REVISIONS_REVISION_ID: RouteInfo = RouteInfo
     surface: Surface::Hub,
     deprecated: false,
     summary: "Fetch one configuration revision with its files",
+};
+
+/// `GET /v1/projects/{id}/tidetable` — Read the TideTable binding of a project
+pub static ROUTE_GET_V1_PROJECTS_ID_TIDETABLE: RouteInfo = RouteInfo {
+    operation_id: "get_v1_projects_id_tidetable",
+    method: Method::Get,
+    path: "/v1/projects/{id}/tidetable",
+    path_params: &["id"],
+    query_params: &[],
+    has_body: false,
+    response: "TidetableBinding",
+    success: &[200],
+    errors: &[401, 403, 404],
+    rate_limited: true,
+    auth: Auth::Member,
+    scope: None,
+    role: None,
+    surface: Surface::Hub,
+    deprecated: false,
+    summary: "Read the TideTable binding of a project",
 };
 
 /// `GET /v1/saves/{player_id}` — List the authenticated player's saves, newest first
@@ -1046,6 +1106,26 @@ pub static ROUTE_POST_V1_AUTH_REGISTER: RouteInfo = RouteInfo {
     summary: "Register a new player and return the public profile",
 };
 
+/// `POST /v1/chatrooms` — Create a room and join it as its owner
+pub static ROUTE_POST_V1_CHATROOMS: RouteInfo = RouteInfo {
+    operation_id: "post_v1_chatrooms",
+    method: Method::Post,
+    path: "/v1/chatrooms",
+    path_params: &[],
+    query_params: &[],
+    has_body: true,
+    response: "RoomView",
+    success: &[201],
+    errors: &[400, 401, 403, 404, 409, 422],
+    rate_limited: true,
+    auth: Auth::Member,
+    scope: None,
+    role: None,
+    surface: Surface::Hub,
+    deprecated: false,
+    summary: "Create a room and join it as its owner",
+};
+
 /// `POST /v1/chatrooms/{room}/messages` — Post a message to a room
 pub static ROUTE_POST_V1_CHATROOMS_ROOM_MESSAGES: RouteInfo = RouteInfo {
     operation_id: "post_v1_chatrooms_room_messages",
@@ -1266,6 +1346,26 @@ pub static ROUTE_POST_V1_HOSTS_ID_EXECUTIONS_EXECUTION_ID_INTERRUPT: RouteInfo =
     summary: "Send interrupt_execution to the host running an execution",
 };
 
+/// `POST /v1/jobs/{id}/stop` — Stop a running TideTable job: finish the current step, or kill it
+pub static ROUTE_POST_V1_JOBS_ID_STOP: RouteInfo = RouteInfo {
+    operation_id: "post_v1_jobs_id_stop",
+    method: Method::Post,
+    path: "/v1/jobs/{id}/stop",
+    path_params: &["id"],
+    query_params: &[],
+    has_body: true,
+    response: "JobView",
+    success: &[202],
+    errors: &[400, 401, 403, 404, 422],
+    rate_limited: true,
+    auth: Auth::MemberOrApiKey,
+    scope: Some("runs:dispatch"),
+    role: None,
+    surface: Surface::Hub,
+    deprecated: false,
+    summary: "Stop a running TideTable job: finish the current step, or kill it",
+};
+
 /// `POST /v1/leaderboards/{game_id}/entries` — Submit a leaderboard entry for the authenticated player
 pub static ROUTE_POST_V1_LEADERBOARDS_GAME_ID_ENTRIES: RouteInfo = RouteInfo {
     operation_id: "post_v1_leaderboards_game_id_entries",
@@ -1464,6 +1564,26 @@ pub static ROUTE_POST_V1_PROJECTS_ID_CONFIGURATION_VALIDATE: RouteInfo = RouteIn
     surface: Surface::Hub,
     deprecated: false,
     summary: "Validate a configuration bundle without writing pool state",
+};
+
+/// `POST /v1/projects/{id}/jobs` — Dispatch a TideTable tkrun job to a connected host
+pub static ROUTE_POST_V1_PROJECTS_ID_JOBS: RouteInfo = RouteInfo {
+    operation_id: "post_v1_projects_id_jobs",
+    method: Method::Post,
+    path: "/v1/projects/{id}/jobs",
+    path_params: &["id"],
+    query_params: &[],
+    has_body: true,
+    response: "JobView",
+    success: &[201],
+    errors: &[400, 401, 403, 404, 409, 422],
+    rate_limited: true,
+    auth: Auth::MemberOrApiKey,
+    scope: Some("runs:dispatch"),
+    role: None,
+    surface: Surface::Hub,
+    deprecated: false,
+    summary: "Dispatch a TideTable tkrun job to a connected host",
 };
 
 /// `POST /v1/runs` — Dispatch a workflow run from a manual request
@@ -1706,6 +1826,46 @@ pub static ROUTE_PUT_V1_PLAYERS_ID: RouteInfo = RouteInfo {
     summary: "Update the authenticated player's own profile",
 };
 
+/// `PUT /v1/projects/{id}/hosts/{host}/grants/{capability}` — Grant a host a capability for a project, pinned to a config hash
+pub static ROUTE_PUT_V1_PROJECTS_ID_HOSTS_HOST_GRANTS_CAPABILITY: RouteInfo = RouteInfo {
+    operation_id: "put_v1_projects_id_hosts_host_grants_capability",
+    method: Method::Put,
+    path: "/v1/projects/{id}/hosts/{host}/grants/{capability}",
+    path_params: &["id", "host", "capability"],
+    query_params: &[],
+    has_body: true,
+    response: "GrantView",
+    success: &[200],
+    errors: &[400, 401, 403, 404, 422],
+    rate_limited: true,
+    auth: Auth::Member,
+    scope: None,
+    role: None,
+    surface: Surface::Hub,
+    deprecated: false,
+    summary: "Grant a host a capability for a project, pinned to a config hash",
+};
+
+/// `PUT /v1/projects/{id}/tidetable` — Set the TideTable binding of a project
+pub static ROUTE_PUT_V1_PROJECTS_ID_TIDETABLE: RouteInfo = RouteInfo {
+    operation_id: "put_v1_projects_id_tidetable",
+    method: Method::Put,
+    path: "/v1/projects/{id}/tidetable",
+    path_params: &["id"],
+    query_params: &[],
+    has_body: true,
+    response: "TidetableBinding",
+    success: &[200],
+    errors: &[400, 401, 403, 404, 422],
+    rate_limited: true,
+    auth: Auth::Member,
+    scope: None,
+    role: None,
+    surface: Surface::Hub,
+    deprecated: false,
+    summary: "Set the TideTable binding of a project",
+};
+
 /// `PUT /v1/sessions/{session}/relay` — Opt a session into publication
 pub static ROUTE_PUT_V1_SESSIONS_SESSION_RELAY: RouteInfo = RouteInfo {
     operation_id: "put_v1_sessions_session_relay",
@@ -1736,6 +1896,7 @@ pub static ROUTES: &[&RouteInfo] = &[
     &ROUTE_DELETE_V1_POOL_INVITATIONS_ID,
     &ROUTE_DELETE_V1_POOL_MEMBERS_ID,
     &ROUTE_DELETE_V1_PROJECTS_ID,
+    &ROUTE_DELETE_V1_PROJECTS_ID_HOSTS_HOST_GRANTS_CAPABILITY,
     &ROUTE_DELETE_V1_SAVES_PLAYER_ID_SAVE_ID,
     &ROUTE_DELETE_V1_SESSIONS_SESSION_RELAY,
     &ROUTE_GET_HEALTHZ,
@@ -1756,6 +1917,7 @@ pub static ROUTES: &[&RouteInfo] = &[
     &ROUTE_GET_V1_HOSTS,
     &ROUTE_GET_V1_HOSTS_ID,
     &ROUTE_GET_V1_HOSTS_ID_CAPABILITIES,
+    &ROUTE_GET_V1_JOBS_ID,
     &ROUTE_GET_V1_LEADERBOARDS_GAME_ID,
     &ROUTE_GET_V1_PLAYERS_ID,
     &ROUTE_GET_V1_PLAYERS_ID_SUBACCOUNTS,
@@ -1767,6 +1929,7 @@ pub static ROUTES: &[&RouteInfo] = &[
     &ROUTE_GET_V1_PROJECTS_ID_CONFIGURATION,
     &ROUTE_GET_V1_PROJECTS_ID_REVISIONS,
     &ROUTE_GET_V1_PROJECTS_ID_REVISIONS_REVISION_ID,
+    &ROUTE_GET_V1_PROJECTS_ID_TIDETABLE,
     &ROUTE_GET_V1_SAVES_PLAYER_ID,
     &ROUTE_GET_V1_SAVES_PLAYER_ID_SAVE_ID,
     &ROUTE_GET_V1_SESSIONS_SESSION_RELAY,
@@ -1779,6 +1942,7 @@ pub static ROUTES: &[&RouteInfo] = &[
     &ROUTE_POST_V1_API_KEYS,
     &ROUTE_POST_V1_AUTH_LOGIN,
     &ROUTE_POST_V1_AUTH_REGISTER,
+    &ROUTE_POST_V1_CHATROOMS,
     &ROUTE_POST_V1_CHATROOMS_ROOM_MESSAGES,
     &ROUTE_POST_V1_CONNECTIONS,
     &ROUTE_POST_V1_EVENTS,
@@ -1790,6 +1954,7 @@ pub static ROUTES: &[&RouteInfo] = &[
     &ROUTE_POST_V1_HOSTS_ID_EXECUTION,
     &ROUTE_POST_V1_HOSTS_ID_EXECUTIONS,
     &ROUTE_POST_V1_HOSTS_ID_EXECUTIONS_EXECUTION_ID_INTERRUPT,
+    &ROUTE_POST_V1_JOBS_ID_STOP,
     &ROUTE_POST_V1_LEADERBOARDS_GAME_ID_ENTRIES,
     &ROUTE_POST_V1_PLAYERS_SUBACCOUNT,
     &ROUTE_POST_V1_POOL_INVITATIONS,
@@ -1800,6 +1965,7 @@ pub static ROUTES: &[&RouteInfo] = &[
     &ROUTE_POST_V1_PROJECTS,
     &ROUTE_POST_V1_PROJECTS_ID_CONFIGURATION_INSTALL,
     &ROUTE_POST_V1_PROJECTS_ID_CONFIGURATION_VALIDATE,
+    &ROUTE_POST_V1_PROJECTS_ID_JOBS,
     &ROUTE_POST_V1_RUNS,
     &ROUTE_POST_V1_SAVES,
     &ROUTE_POST_V1_SESSIONS_SESSION_RELAY_EVENTS,
@@ -1812,6 +1978,8 @@ pub static ROUTES: &[&RouteInfo] = &[
     &ROUTE_PUT_V1_GAMES_GAME_ID_SETTINGS,
     &ROUTE_PUT_V1_LEADERBOARDS_GAME_ID_ENTRIES_PLAYER_ID,
     &ROUTE_PUT_V1_PLAYERS_ID,
+    &ROUTE_PUT_V1_PROJECTS_ID_HOSTS_HOST_GRANTS_CAPABILITY,
+    &ROUTE_PUT_V1_PROJECTS_ID_TIDETABLE,
     &ROUTE_PUT_V1_SESSIONS_SESSION_RELAY,
 ];
 

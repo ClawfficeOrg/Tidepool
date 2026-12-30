@@ -127,6 +127,14 @@ class ArrivalDetail(Model):
 
 
 @dataclass
+class BindingRequest(Model):
+    """Bind a project to a TideTable hub and slug"""
+
+    server: str = None
+    slug: str = None
+
+
+@dataclass
 class CapabilityReportRequest(Model):
     """A host's capability report"""
 
@@ -263,6 +271,26 @@ class CreateProjectRequest(Model):
 
 
 @dataclass
+class CreateRoomBody(Model):
+    """Create a room in a project"""
+
+    name: str = None
+    # Public id of the project the room belongs to
+    project: str = None
+    # Who may read the room; private when omitted Known values: 'private', 'unlisted', 'public'. Unknown values are tolerated.
+    visibility: Optional[str] = None
+
+
+@dataclass
+class DispatchJobRequest(Model):
+    """Dispatch one tkrun job to a connected host"""
+
+    checkout: str = None
+    host: str = None
+    options: Any = None
+
+
+@dataclass
 class EnrollHostRequest(Model):
     """Exchange an enrollment token for a host credential"""
 
@@ -296,6 +324,23 @@ class GameError(Model):
     """Error body used by the game surface (`{"error": "..."}`)"""
 
     error: str = None
+
+
+@dataclass
+class GrantRequest(Model):
+    """Grant a host a capability, pinned to the checkout config hash"""
+
+    config_hash: str = None
+
+
+@dataclass
+class GrantView(Model):
+    """A host capability grant for a project"""
+
+    capability: str = None
+    config_hash: str = None
+    granted_at: str = None
+    host: str = None
 
 
 @dataclass
@@ -389,6 +434,27 @@ class InviteResponse(Model):
     invitation: PoolInvitationView = None
     # Shown once; not stored in plaintext
     token: str = None
+
+
+@dataclass
+class JobView(Model):
+    """One TideTable tkrun job on a host"""
+
+    checkout: str = None
+    completed_at: Optional[str] = None
+    created_at: str = None
+    exit_code: Optional[int] = None
+    host: str = None
+    id: str = None
+    options: Any = None
+    output: Optional[str] = None
+    owner: Optional[str] = None
+    pid: Optional[int] = None
+    refusal_code: Optional[str] = None
+    status: str = None
+    summary: Optional[str] = None
+
+    __json_names__ = {'completed_at': 'completedAt', 'created_at': 'createdAt', 'exit_code': 'exitCode', 'refusal_code': 'refusalCode'}
 
 
 @dataclass
@@ -716,6 +782,8 @@ class RoomView(Model):
 
     created_at: str = None
     id: str = None
+    # When the newest message was posted; null while the room is empty
+    last_activity_at: Optional[str] = None
     name: str = None
     origin_pool: Optional[str] = None
     updated_at: str = None
@@ -815,6 +883,22 @@ class StepOutputLimits(Model):
 
     limits: List[OutputLimit] = None
     step: str = None
+
+
+@dataclass
+class StopJobRequest(Model):
+    """Stop a running job: stop after the current step, or kill it"""
+
+    # Known values: 'stop', 'kill'. Unknown values are tolerated.
+    mode: str = None
+
+
+@dataclass
+class TidetableBinding(Model):
+    """The TideTable hub and slug a project is bound to"""
+
+    server: str = None
+    slug: str = None
 
 
 @dataclass
@@ -962,6 +1046,7 @@ MODEL_TYPES: Dict[str, Any] = {
     'ApiKeyView': ApiKeyView,
     'ApiKeysResponse': ApiKeysResponse,
     'ArrivalDetail': ArrivalDetail,
+    'BindingRequest': BindingRequest,
     'CapabilityReportRequest': CapabilityReportRequest,
     'ChallengeResponse': ChallengeResponse,
     'ChangePasswordRequest': ChangePasswordRequest,
@@ -977,10 +1062,14 @@ MODEL_TYPES: Dict[str, Any] = {
     'CreateExecutionResponse': CreateExecutionResponse,
     'CreateHostRequest': CreateHostRequest,
     'CreateProjectRequest': CreateProjectRequest,
+    'CreateRoomBody': CreateRoomBody,
+    'DispatchJobRequest': DispatchJobRequest,
     'EnrollHostRequest': EnrollHostRequest,
     'EnrollmentTokenView': EnrollmentTokenView,
     'FieldIssue': FieldIssue,
     'GameError': GameError,
+    'GrantRequest': GrantRequest,
+    'GrantView': GrantView,
     'HistoryResponse': HistoryResponse,
     'HostCapabilityReport': HostCapabilityReport,
     'HostExecutionView': HostExecutionView,
@@ -991,6 +1080,7 @@ MODEL_TYPES: Dict[str, Any] = {
     'InvitationsResponse': InvitationsResponse,
     'InviteRequest': InviteRequest,
     'InviteResponse': InviteResponse,
+    'JobView': JobView,
     'ManualDispatchRequest': ManualDispatchRequest,
     'ManualDispatchResponse': ManualDispatchResponse,
     'MembersResponse': MembersResponse,
@@ -1030,6 +1120,8 @@ MODEL_TYPES: Dict[str, Any] = {
     'SetupRequest': SetupRequest,
     'SetupStatusResponse': SetupStatusResponse,
     'StepOutputLimits': StepOutputLimits,
+    'StopJobRequest': StopJobRequest,
+    'TidetableBinding': TidetableBinding,
     'TriggerDocument': TriggerDocument,
     'TriggerEvent': TriggerEvent,
     'TriggerFilters': TriggerFilters,
@@ -1056,6 +1148,7 @@ __all__ = [
     'ApiKeyView',
     'ApiKeysResponse',
     'ArrivalDetail',
+    'BindingRequest',
     'CapabilityReportRequest',
     'ChallengeResponse',
     'ChangePasswordRequest',
@@ -1071,10 +1164,14 @@ __all__ = [
     'CreateExecutionResponse',
     'CreateHostRequest',
     'CreateProjectRequest',
+    'CreateRoomBody',
+    'DispatchJobRequest',
     'EnrollHostRequest',
     'EnrollmentTokenView',
     'FieldIssue',
     'GameError',
+    'GrantRequest',
+    'GrantView',
     'HistoryResponse',
     'HostCapabilityReport',
     'HostExecutionView',
@@ -1085,6 +1182,7 @@ __all__ = [
     'InvitationsResponse',
     'InviteRequest',
     'InviteResponse',
+    'JobView',
     'ManualDispatchRequest',
     'ManualDispatchResponse',
     'MembersResponse',
@@ -1125,6 +1223,8 @@ __all__ = [
     'SetupRequest',
     'SetupStatusResponse',
     'StepOutputLimits',
+    'StopJobRequest',
+    'TidetableBinding',
     'TriggerDocument',
     'TriggerEvent',
     'TriggerFilters',

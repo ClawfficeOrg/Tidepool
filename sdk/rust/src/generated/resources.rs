@@ -59,6 +59,14 @@ pub mod blocking_api {
 
     /// `chatrooms` resources.
     pub mod chatrooms {
+        /// Create a room and join it as its owner
+        pub fn create(
+            client: &crate::blocking::Client,
+            body: crate::types::CreateRoomBody,
+        ) -> crate::Result<crate::types::RoomView> {
+            client.call(&crate::endpoints::PostV1Chatrooms::new(body))
+        }
+
         /// List rooms visible to the operator
         pub fn list(client: &crate::blocking::Client) -> crate::Result<crate::types::RoomViewList> {
             client.call(&crate::endpoints::GetV1Chatrooms::new())
@@ -455,6 +463,26 @@ pub mod blocking_api {
         }
     }
 
+    /// `jobs` resources.
+    pub mod jobs {
+        /// Read one TideTable job: status, owner, summary and output
+        pub fn get(
+            client: &crate::blocking::Client,
+            id: &str,
+        ) -> crate::Result<crate::types::JobView> {
+            client.call(&crate::endpoints::GetV1JobsId::new(id))
+        }
+
+        /// Stop a running TideTable job: finish the current step, or kill it
+        pub fn stop(
+            client: &crate::blocking::Client,
+            id: &str,
+            body: crate::types::StopJobRequest,
+        ) -> crate::Result<crate::types::JobView> {
+            client.call(&crate::endpoints::PostV1JobsIdStop::new(id, body))
+        }
+    }
+
     /// `pool` resources.
     pub mod pool {
         /// Accept an invitation and create the member account
@@ -540,6 +568,15 @@ pub mod blocking_api {
 
     /// `projects` resources.
     pub mod projects {
+        /// Set the TideTable binding of a project
+        pub fn bind_tidetable(
+            client: &crate::blocking::Client,
+            id: &str,
+            body: crate::types::BindingRequest,
+        ) -> crate::Result<crate::types::TidetableBinding> {
+            client.call(&crate::endpoints::PutV1ProjectsIdTidetable::new(id, body))
+        }
+
         /// Fetch a project's active configuration revision
         pub fn configuration(
             client: &crate::blocking::Client,
@@ -556,12 +593,36 @@ pub mod blocking_api {
             client.call(&crate::endpoints::PostV1Projects::new(body))
         }
 
+        /// Dispatch a TideTable tkrun job to a connected host
+        pub fn dispatch_job(
+            client: &crate::blocking::Client,
+            id: &str,
+            body: crate::types::DispatchJobRequest,
+        ) -> crate::Result<crate::types::JobView> {
+            client.call(&crate::endpoints::PostV1ProjectsIdJobs::new(id, body))
+        }
+
         /// Fetch a project by id
         pub fn get(
             client: &crate::blocking::Client,
             id: &str,
         ) -> crate::Result<crate::types::ProjectView> {
             client.call(&crate::endpoints::GetV1ProjectsId::new(id))
+        }
+
+        /// Grant a host a capability for a project, pinned to a config hash
+        pub fn grant(
+            client: &crate::blocking::Client,
+            id: &str,
+            host: &str,
+            capability: &str,
+            body: crate::types::GrantRequest,
+        ) -> crate::Result<crate::types::GrantView> {
+            client.call(
+                &crate::endpoints::PutV1ProjectsIdHostsHostGrantsCapability::new(
+                    id, host, capability, body,
+                ),
+            )
         }
 
         /// Install a configuration bundle as a new immutable revision
@@ -612,6 +673,28 @@ pub mod blocking_api {
             id: &str,
         ) -> crate::Result<crate::types::RevisionsResponse> {
             client.call(&crate::endpoints::GetV1ProjectsIdRevisions::new(id))
+        }
+
+        /// Revoke a host capability grant for a project
+        pub fn revoke_grant(
+            client: &crate::blocking::Client,
+            id: &str,
+            host: &str,
+            capability: &str,
+        ) -> crate::Result<()> {
+            client.call(
+                &crate::endpoints::DeleteV1ProjectsIdHostsHostGrantsCapability::new(
+                    id, host, capability,
+                ),
+            )
+        }
+
+        /// Read the TideTable binding of a project
+        pub fn tidetable(
+            client: &crate::blocking::Client,
+            id: &str,
+        ) -> crate::Result<crate::types::TidetableBinding> {
+            client.call(&crate::endpoints::GetV1ProjectsIdTidetable::new(id))
         }
 
         /// Validate a configuration bundle without writing pool state
@@ -840,6 +923,16 @@ pub mod async_api {
 
     /// `chatrooms` resources.
     pub mod chatrooms {
+        /// Create a room and join it as its owner
+        pub async fn create(
+            client: &crate::asynchronous::Client,
+            body: crate::types::CreateRoomBody,
+        ) -> crate::Result<crate::types::RoomView> {
+            client
+                .call(&crate::endpoints::PostV1Chatrooms::new(body))
+                .await
+        }
+
         /// List rooms visible to the operator
         pub async fn list(
             client: &crate::asynchronous::Client,
@@ -1313,6 +1406,28 @@ pub mod async_api {
         }
     }
 
+    /// `jobs` resources.
+    pub mod jobs {
+        /// Read one TideTable job: status, owner, summary and output
+        pub async fn get(
+            client: &crate::asynchronous::Client,
+            id: &str,
+        ) -> crate::Result<crate::types::JobView> {
+            client.call(&crate::endpoints::GetV1JobsId::new(id)).await
+        }
+
+        /// Stop a running TideTable job: finish the current step, or kill it
+        pub async fn stop(
+            client: &crate::asynchronous::Client,
+            id: &str,
+            body: crate::types::StopJobRequest,
+        ) -> crate::Result<crate::types::JobView> {
+            client
+                .call(&crate::endpoints::PostV1JobsIdStop::new(id, body))
+                .await
+        }
+    }
+
     /// `pool` resources.
     pub mod pool {
         /// Accept an invitation and create the member account
@@ -1424,6 +1539,17 @@ pub mod async_api {
 
     /// `projects` resources.
     pub mod projects {
+        /// Set the TideTable binding of a project
+        pub async fn bind_tidetable(
+            client: &crate::asynchronous::Client,
+            id: &str,
+            body: crate::types::BindingRequest,
+        ) -> crate::Result<crate::types::TidetableBinding> {
+            client
+                .call(&crate::endpoints::PutV1ProjectsIdTidetable::new(id, body))
+                .await
+        }
+
         /// Fetch a project's active configuration revision
         pub async fn configuration(
             client: &crate::asynchronous::Client,
@@ -1444,6 +1570,17 @@ pub mod async_api {
                 .await
         }
 
+        /// Dispatch a TideTable tkrun job to a connected host
+        pub async fn dispatch_job(
+            client: &crate::asynchronous::Client,
+            id: &str,
+            body: crate::types::DispatchJobRequest,
+        ) -> crate::Result<crate::types::JobView> {
+            client
+                .call(&crate::endpoints::PostV1ProjectsIdJobs::new(id, body))
+                .await
+        }
+
         /// Fetch a project by id
         pub async fn get(
             client: &crate::asynchronous::Client,
@@ -1451,6 +1588,23 @@ pub mod async_api {
         ) -> crate::Result<crate::types::ProjectView> {
             client
                 .call(&crate::endpoints::GetV1ProjectsId::new(id))
+                .await
+        }
+
+        /// Grant a host a capability for a project, pinned to a config hash
+        pub async fn grant(
+            client: &crate::asynchronous::Client,
+            id: &str,
+            host: &str,
+            capability: &str,
+            body: crate::types::GrantRequest,
+        ) -> crate::Result<crate::types::GrantView> {
+            client
+                .call(
+                    &crate::endpoints::PutV1ProjectsIdHostsHostGrantsCapability::new(
+                        id, host, capability, body,
+                    ),
+                )
                 .await
         }
 
@@ -1511,6 +1665,32 @@ pub mod async_api {
         ) -> crate::Result<crate::types::RevisionsResponse> {
             client
                 .call(&crate::endpoints::GetV1ProjectsIdRevisions::new(id))
+                .await
+        }
+
+        /// Revoke a host capability grant for a project
+        pub async fn revoke_grant(
+            client: &crate::asynchronous::Client,
+            id: &str,
+            host: &str,
+            capability: &str,
+        ) -> crate::Result<()> {
+            client
+                .call(
+                    &crate::endpoints::DeleteV1ProjectsIdHostsHostGrantsCapability::new(
+                        id, host, capability,
+                    ),
+                )
+                .await
+        }
+
+        /// Read the TideTable binding of a project
+        pub async fn tidetable(
+            client: &crate::asynchronous::Client,
+            id: &str,
+        ) -> crate::Result<crate::types::TidetableBinding> {
+            client
+                .call(&crate::endpoints::GetV1ProjectsIdTidetable::new(id))
                 .await
         }
 

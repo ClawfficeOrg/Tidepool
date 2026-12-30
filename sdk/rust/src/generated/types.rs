@@ -199,6 +199,15 @@ pub struct ArrivalDetail {
     pub steered: bool,
 }
 
+/// Bind a project to a TideTable hub and slug
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct BindingRequest {
+    /// `server`
+    pub server: String,
+    /// `slug`
+    pub slug: String,
+}
+
 /// A host's capability report
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct CapabilityReportRequest {
@@ -348,6 +357,28 @@ pub struct CreateProjectRequest {
     pub slug: Option<String>,
 }
 
+/// Create a room in a project
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct CreateRoomBody {
+    /// `name`
+    pub name: String,
+    /// Public id of the project the room belongs to
+    pub project: String,
+    /// Who may read the room; private when omitted Known values: "private", "unlisted", "public". Unknown values are tolerated (contract §3.2).
+    pub visibility: Option<String>,
+}
+
+/// Dispatch one tkrun job to a connected host
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct DispatchJobRequest {
+    /// `checkout`
+    pub checkout: String,
+    /// `host`
+    pub host: String,
+    /// `options`
+    pub options: Option<JsonValue>,
+}
+
 /// Exchange an enrollment token for a host credential
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct EnrollHostRequest {
@@ -388,6 +419,26 @@ pub struct FieldIssue {
 pub struct GameError {
     /// `error`
     pub error: String,
+}
+
+/// Grant a host a capability, pinned to the checkout config hash
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct GrantRequest {
+    /// `config_hash`
+    pub config_hash: String,
+}
+
+/// A host capability grant for a project
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct GrantView {
+    /// `capability`
+    pub capability: String,
+    /// `config_hash`
+    pub config_hash: String,
+    /// `granted_at`
+    pub granted_at: String,
+    /// `host`
+    pub host: String,
 }
 
 /// One page of chat history
@@ -494,6 +545,41 @@ pub struct InviteResponse {
     pub invitation: PoolInvitationView,
     /// Shown once; not stored in plaintext
     pub token: String,
+}
+
+/// One TideTable tkrun job on a host
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct JobView {
+    /// `checkout`
+    pub checkout: String,
+    /// `completedAt`
+    #[serde(rename = "completedAt")]
+    pub completed_at: Option<String>,
+    /// `createdAt`
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
+    /// `exitCode`
+    #[serde(rename = "exitCode")]
+    pub exit_code: Option<i64>,
+    /// `host`
+    pub host: String,
+    /// `id`
+    pub id: String,
+    /// `options`
+    pub options: JsonValue,
+    /// `output`
+    pub output: Option<String>,
+    /// `owner`
+    pub owner: Option<String>,
+    /// `pid`
+    pub pid: Option<i64>,
+    /// `refusalCode`
+    #[serde(rename = "refusalCode")]
+    pub refusal_code: Option<String>,
+    /// `status`
+    pub status: String,
+    /// `summary`
+    pub summary: Option<String>,
 }
 
 /// A manual run request
@@ -875,6 +961,8 @@ pub struct RoomView {
     pub created_at: String,
     /// `id`
     pub id: String,
+    /// When the newest message was posted; null while the room is empty
+    pub last_activity_at: Option<String>,
     /// `name`
     pub name: String,
     /// `origin_pool`
@@ -1009,6 +1097,22 @@ pub struct StepOutputLimits {
     pub limits: Vec<OutputLimit>,
     /// `step`
     pub step: String,
+}
+
+/// Stop a running job: stop after the current step, or kill it
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct StopJobRequest {
+    /// Known values: "stop", "kill". Unknown values are tolerated (contract §3.2).
+    pub mode: String,
+}
+
+/// The TideTable hub and slug a project is bound to
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct TidetableBinding {
+    /// `server`
+    pub server: String,
+    /// `slug`
+    pub slug: String,
 }
 
 /// One authored trigger document

@@ -1,6 +1,6 @@
 //! Trigger schema, validation and installation (tasks 1.4.2 and 1.4.3).
 //!
-//! A trigger is one document: the provider [`TriggerEvent`] it listens for, the
+//! A trigger declares a manual or provider [`TriggerEvent`], the
 //! [`TriggerFilters`] that decide which events are allowed through, and the
 //! [`TriggerRun`] an allowed event starts. [`validate_trigger`] compiles that
 //! document against the pool's live state and reports a named [`TriggerIssue`]
@@ -11,7 +11,9 @@
 //! from starting an agent on someone's machine, so a missing or empty allowlist
 //! is a hard rejection, never a default.
 //!
-//! Validation resolves three things by name and reports the field that fails:
+//! Manual triggers omit the provider and connection. They require a manual
+//! resource named after the trigger, the actor allowlist and a runnable host.
+//! Provider triggers additionally resolve the connection and resource:
 //!
 //! - **connection** — `filters.connection` slug must name an active connection
 //!   whose provider matches the declared event provider;
@@ -83,8 +85,9 @@ pub struct TriggerDocument {
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct TriggerEvent {
-    /// Provider kind (`github`, `slack`, `discord`).
-    pub provider: ProviderKind,
+    /// Provider kind. Omit only for a manual trigger.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub provider: Option<ProviderKind>,
     /// Internal event type (for example `issue.comment_created`).
     #[serde(rename = "type")]
     pub event_type: String,
@@ -94,7 +97,8 @@ pub struct TriggerEvent {
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct TriggerFilters {
-    /// Connection slug the event must arrive through.
+    /// Required for provider events. Leave empty for manual triggers.
+    #[serde(default)]
     pub connection: String,
     /// Provider resource the event must concern.
     pub resource: ResourceFilter,
@@ -388,7 +392,27 @@ fn structural_issues(document: &TriggerDocument) -> Vec<TriggerIssue> {
     }
 
     let filters = &document.filters;
-    if normalize_slug(&filters.connection).is_empty() {
+    if document.event.provider.is_none() {
+        if document.event.event_type != "manual"
+            || !filters.connection.is_empty()
+            || filters.resource.kind != "manual"
+            || filters.resource.id != document.name
+            || filters.channel.is_some()
+            || filters.label.is_some()
+            || filters.contains.is_some()
+            || filters.pattern.is_some()
+        {
+            issues.push(issue(
+                "event",
+                "manual triggers require a matching manual resource and only from_users",
+            ));
+        }
+    } else if document.event.event_type == "manual" {
+        issues.push(issue(
+            "event.provider",
+            "manual triggers must omit the provider",
+        ));
+    } else if normalize_slug(&filters.connection).is_empty() {
         issues.push(issue("filters.connection", "connection slug is required"));
     }
 
@@ -531,13 +555,16 @@ pub fn resolve_issues(resolution: &TriggerResolution<'_>) -> Vec<TriggerIssue> {
                 "filters.connection",
                 format!("connection '{connection_slug}' is not active"),
             )),
-            Some((provider, true)) if provider != document.event.provider => {
+            Some((provider, true)) if Some(provider) != document.event.provider => {
                 issues.push(issue(
                     "filters.connection",
                     format!(
                         "connection '{connection_slug}' is a {} connection, not a {} connection",
                         provider.as_str(),
-                        document.event.provider.as_str()
+                        document
+                            .event
+                            .provider
+                            .map_or("manual", |kind| kind.as_str())
                     ),
                 ));
             }
@@ -546,7 +573,8 @@ pub fn resolve_issues(resolution: &TriggerResolution<'_>) -> Vec<TriggerIssue> {
     }
 
     let resource = &document.filters.resource;
-    if !resource.kind.trim().is_empty()
+    if let Some(provider) = document.event.provider
+        && !resource.kind.trim().is_empty()
         && !resource.id.trim().is_empty()
         && !resolution.resource_owned
     {
@@ -554,7 +582,7 @@ pub fn resolve_issues(resolution: &TriggerResolution<'_>) -> Vec<TriggerIssue> {
             "filters.resource",
             format!(
                 "no active {} connection delivers for '{}' '{}'",
-                document.event.provider.as_str(),
+                provider.as_str(),
                 resource.kind.trim(),
                 resource.id.trim()
             ),
@@ -852,6 +880,9 @@ async fn resolve_resource(
     organization_id: u64,
     document: &TriggerDocument,
 ) -> Result<bool, TriggerError> {
+    let Some(provider) = document.event.provider else {
+        return Ok(false);
+    };
     let resource = &document.filters.resource;
     if resource.kind.trim().is_empty() || resource.id.trim().is_empty() {
         return Ok(false);
@@ -859,7 +890,7 @@ async fn resolve_resource(
     match connection_svc::resolve_resource_owner(
         pool,
         organization_id,
-        document.event.provider,
+        provider,
         resource.kind.trim(),
         resource.id.trim(),
     )
@@ -948,6 +979,36 @@ mod tests {
             resource_owned: true,
             run: RunResolution::Runs,
         }
+    }
+
+    #[test]
+    fn manual_only_requires_actor_and_run_but_no_external_connection() {
+        let mut doc = document();
+        doc.event.provider = None;
+        doc.event.event_type = "manual".into();
+        doc.filters.connection.clear();
+        doc.filters.resource.kind = "manual".into();
+        doc.filters.resource.id = doc.name.clone();
+        let mut check = resolution(&doc);
+        check.connection = None;
+        check.resource_owned = false;
+        assert!(resolve_issues(&check).is_empty());
+        check.run = RunResolution::NotGranted;
+        assert!(!resolve_issues(&check).is_empty());
+        doc.event.provider = Some(ProviderKind::Github);
+        assert!(!structural_issues(&doc).is_empty());
+        doc.event.provider = None;
+        doc.filters.connection = "github-main".into();
+        assert!(!structural_issues(&doc).is_empty());
+        doc.filters.connection.clear();
+        doc.filters.resource.id = "unrelated".into();
+        assert!(!structural_issues(&doc).is_empty());
+        doc.filters.resource.id = doc.name.clone();
+        doc.filters.from_users.clear();
+        assert!(!structural_issues(&doc).is_empty());
+        doc.filters.from_users.push("owner".into());
+        doc.event.event_type = "issue.opened".into();
+        assert!(!structural_issues(&doc).is_empty());
     }
 
     #[test]

@@ -226,3 +226,7 @@ bullets over prose. Read the last few sections before starting a similar task.
   deadline relative to the caller's clock. Return the helper's clock, or a
   `base + interval` drive lands a few microseconds short of the interval and a
   timer test fails intermittently by design.
+
+## Manual dispatch and host recovery
+
+Exercise host reconnect through `recover_for_host` against MySQL. Testing `recover_run` alone misses the scan query. Grouping by both run IDs keeps the scan ordered and unique when several steps share a host. A delivery key deduplicates the run, while a stable printable execution ID lets the host recognize the same step after reconnect.
